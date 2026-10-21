@@ -1,4 +1,4 @@
-package com.example.srok.data.model;
+package com.example.srok;
 
 public enum CardType {
     DOCUMENT, WARRANTY, INSURANCE

@@ -1,4 +1,4 @@
-package com.example.srok.data.model;
+package com.example.srok;
 
 import java.time.LocalDate;
 

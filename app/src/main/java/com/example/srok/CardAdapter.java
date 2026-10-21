@@ -1,4 +1,4 @@
-package com.example.srok.ui.main;
+package com.example.srok;
 
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
@@ -8,10 +8,10 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.srok.R;
-import com.example.srok.data.model.Card;
-import com.example.srok.data.model.CardType;
+import com.example.srok.Card;
+import com.example.srok.CardType;
 import com.example.srok.databinding.ItemCardBinding;
-import com.example.srok.utils.StatusUtils;
+import com.example.srok.StatusUtils;
 
 import java.util.ArrayList;
 import java.util.List;

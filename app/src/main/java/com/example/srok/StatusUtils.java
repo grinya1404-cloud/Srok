@@ -1,4 +1,4 @@
-package com.example.srok.utils;
+package com.example.srok;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;

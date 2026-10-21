@@ -1,4 +1,4 @@
-package com.example.srok.ui.main;
+package com.example.srok;
 
 import android.os.Bundle;
 import android.view.Gravity;
@@ -10,10 +10,10 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.srok.R;
-import com.example.srok.data.model.Card;
-import com.example.srok.data.model.CardType;
+import com.example.srok.Card;
+import com.example.srok.CardType;
 import com.example.srok.databinding.ActivityMainBinding;
-import com.example.srok.utils.StatusUtils;
+import com.example.srok.StatusUtils;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
