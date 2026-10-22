@@ -250,6 +250,11 @@ public class AddCardActivity extends AppCompatActivity {
         iv.setImageBitmap(BitmapFactory.decodeFile(path));
       iv.setOnLongClickListener(v -> {
         new AlertDialog.Builder(this).setTitle("Удалить фото?").setPositiveButton("Да", (d, w) -> {
+          // МУСОРЩИК: Удаляем файл
+          File fileToDelete = new File(savedPhotoPaths.get(index));
+          if (fileToDelete.exists())
+            fileToDelete.delete();
+
           savedPhotoPaths.remove(index);
           updatePhotoPreviews();
         }).setNegativeButton("Нет", null).show();

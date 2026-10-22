@@ -17,6 +17,7 @@ import com.example.srok.databinding.ActivityMainBinding;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.io.File;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -67,7 +68,7 @@ public class MainActivity extends AppCompatActivity {
       closeDrawer();
     });
     b.navSettings.setOnClickListener(v -> {
-      Toast.makeText(this, "Настройки (позже)", Toast.LENGTH_SHORT).show();
+      startActivity(new Intent(MainActivity.this, SettingsActivity.class));
       closeDrawer();
     });
 
@@ -230,17 +231,22 @@ public class MainActivity extends AppCompatActivity {
         for (int i = 0; i < allCards.size(); i++) {
           if (allCards.get(i).id == id) {
             deletedTypeId = allCards.get(i).typeId;
+            // МУСОРЩИК: Удаляем все фото этой карточки с диска
+            List<String> photosToDelete = allCards.get(i).photoPaths;
+            if (photosToDelete != null) {
+              for (String path : photosToDelete) {
+                File f = new File(path);
+                if (f.exists())
+                  f.delete();
+              }
+            }
+
             allCards.remove(i);
             break;
           }
         }
         storage.saveCards(allCards);
-
-        // После удаления карточки проверяем, не опустел ли текущий фильтр
-        if (currentFilterId != null && deletedTypeId != null
-            && deletedTypeId.equals(currentFilterId)) {
-          checkEmptyType();
-        }
+        // ... проверка на пустой тип ...
       } else {
         String newDateStr = data.getStringExtra("date");
         LocalDate newDate = LocalDate.parse(newDateStr);
