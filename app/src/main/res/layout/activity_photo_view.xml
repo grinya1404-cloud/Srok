@@ -4,11 +4,56 @@
     android:layout_height="match_parent"
     android:background="#000000">
 
+    <!-- Само фото -->
     <ImageView
         android:id="@+id/ivFullPhoto"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="matrix"
         android:contentDescription="Фото" />
+
+    <!-- Верхняя панель с кнопкой "Поделиться" -->
+    <ImageButton
+        android:id="@+id/btnShare"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="top|end"
+        android:layout_margin="16dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:src="@android:drawable/ic_menu_share"
+        app:tint="#FFFFFF"
+        xmlns:app="http://schemas.android.com/apk/res-auto" />
+
+    <!-- Нижняя панель с кнопками зума -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="32dp"
+        android:orientation="horizontal"
+        android:background="#80000000"
+        android:padding="8dp"
+        android:gravity="center">
+
+        <Button
+            android:id="@+id/btnZoomOut"
+            android:layout_width="60dp"
+            android:layout_height="48dp"
+            android:text="−"
+            android:textSize="24sp"
+            android:textColor="#FFFFFF"
+            android:background="?attr/selectableItemBackgroundBorderless" />
+
+        <Button
+            android:id="@+id/btnZoomIn"
+            android:layout_width="60dp"
+            android:layout_height="48dp"
+            android:text="+"
+            android:textSize="24sp"
+            android:textColor="#FFFFFF"
+            android:layout_marginStart="16dp"
+            android:background="?attr/selectableItemBackgroundBorderless" />
+
+    </LinearLayout>
 
 </FrameLayout>
