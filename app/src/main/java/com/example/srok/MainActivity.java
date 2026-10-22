@@ -1,5 +1,6 @@
 package com.example.srok;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Toast;
 
@@ -19,6 +20,11 @@ public class MainActivity extends AppCompatActivity {
     private CardAdapter adapter;
     private List<Card> allCards = new ArrayList<>();
     private CardType filter = null;
+    
+    // Наше хранилище
+    private CardStorage storage;
+    
+    private static final int REQUEST_ADD_CARD = 100;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -26,7 +32,7 @@ public class MainActivity extends AppCompatActivity {
         b = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(b.getRoot());
 
-        setSupportActionBar(b.toolbar);
+        // Убрали setSupportActionBar, так как тулбар теперь сам по себе
         b.toolbar.setNavigationOnClickListener(v ->
                 b.drawerLayout.openDrawer(GravityCompat.START));
 
@@ -37,12 +43,24 @@ public class MainActivity extends AppCompatActivity {
         b.recyclerView.setLayoutManager(new LinearLayoutManager(this));
         b.recyclerView.setAdapter(adapter);
 
-        b.fabAdd.setOnClickListener(v ->
-                Toast.makeText(this, "Экран добавления (позже)",
-                        Toast.LENGTH_SHORT).show());
+        // Открытие экрана добавления
+        b.fabAdd.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, AddCardActivity.class);
+            startActivityForResult(intent, REQUEST_ADD_CARD);
+        });
 
         setupDrawer();
-        loadMockData();
+
+        // Инициализация хранилища и загрузка данных
+        storage = new CardStorage(this);
+        allCards = storage.loadCards();
+        
+        // Если список пуст (первый запуск), добавляем тестовые данные
+        if (allCards.isEmpty()) {
+            loadMockData();
+            storage.saveCards(allCards); // Сохраняем их сразу, чтобы не добавлялись каждый раз
+        }
+
         applyFilter();
     }
 
@@ -66,6 +84,7 @@ public class MainActivity extends AppCompatActivity {
         for (Card c : allCards) {
             if (filter == null || c.type == filter) filtered.add(c);
         }
+        // Сортировка по близости срока
         filtered.sort((a, b) -> a.expiryDate.compareTo(b.expiryDate));
         adapter.submit(filtered);
 
@@ -77,7 +96,12 @@ public class MainActivity extends AppCompatActivity {
                 ? "Все сроки в порядке"
                 : attention + " требуют внимания");
 
-        b.toolbar.setTitle(filter == null ? "Срок" : titleFor(filter));
+        // Показываем заголовок только для конкретных фильтров
+        if (filter != null) {
+            b.toolbar.setTitle(titleFor(filter));
+        } else {
+            b.toolbar.setTitle("Срок"); // Или "" если хотите совсем убрать
+        }
     }
 
     private String titleFor(CardType t) {
@@ -96,6 +120,29 @@ public class MainActivity extends AppCompatActivity {
         allCards.add(new Card(4, "Холодильник Bosch", CardType.WARRANTY, today.plusMonths(11), ""));
         allCards.add(new Card(5, "Загранпаспорт", CardType.DOCUMENT, today.plusYears(2), ""));
         allCards.add(new Card(6, "Страховка квартиры", CardType.INSURANCE, today.plusDays(-2), "просрочена"));
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_ADD_CARD && resultCode == RESULT_OK && data != null) {
+            String title = data.getStringExtra("title");
+            String typeStr = data.getStringExtra("type");
+            String dateStr = data.getStringExtra("date");
+            String note = data.getStringExtra("note");
+
+            CardType type = CardType.valueOf(typeStr);
+            LocalDate date = LocalDate.parse(dateStr);
+
+            // Добавляем карточку
+            allCards.add(new Card(System.currentTimeMillis(), title, type, date, note));
+            
+            // СОХРАНЯЕМ В ПАМЯТЬ
+            storage.saveCards(allCards);
+            
+            // Обновляем экран
+            applyFilter();
+        }
     }
 
     @Override

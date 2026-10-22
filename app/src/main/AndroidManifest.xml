@@ -10,6 +10,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.AppCompat.DayNight.NoActionBar">
 
+        <!-- Главный экран -->
         <activity
             android:name=".MainActivity"
             android:exported="true">
@@ -18,6 +19,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Экран добавления карточки -->
+        <activity
+            android:name=".AddCardActivity"
+            android:exported="false" />
 
     </application>
 
