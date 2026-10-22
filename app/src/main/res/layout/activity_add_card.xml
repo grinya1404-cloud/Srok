@@ -9,8 +9,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Название"
-        android:textStyle="bold"
-        android:layout_marginBottom="4dp"/>
+        android:textStyle="bold" />
 
     <EditText
         android:id="@+id/etTitle"
@@ -24,21 +23,13 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Тип"
-        android:textStyle="bold"
-        android:layout_marginBottom="4dp"/>
+        android:textStyle="bold" />
 
     <Spinner
         android:id="@+id/spinnerType"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="16dp"/>
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Срок действия"
-        android:textStyle="bold"
-        android:layout_marginBottom="4dp"/>
 
     <Button
         android:id="@+id/btnPickDate"
@@ -50,9 +41,8 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Заметка (необязательно)"
-        android:textStyle="bold"
-        android:layout_marginBottom="4dp"/>
+        android:text="Заметка"
+        android:textStyle="bold" />
 
     <EditText
         android:id="@+id/etNote"
@@ -60,31 +50,25 @@
         android:layout_height="wrap_content"
         android:hint="Например: аккумулятор 6 мес"
         android:inputType="text"
-        android:layout_marginBottom="24dp"/>
-    
-        <!-- ... предыдущие поля ... -->
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Фото (чек/талон)"
-        android:textStyle="bold"
-        android:layout_marginBottom="4dp"/>
+        android:layout_marginBottom="16dp"/>
 
     <Button
         android:id="@+id/btnPickPhoto"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Сделать фото / Выбрать"
+        android:text="Добавить фото"
         android:layout_marginBottom="8dp"/>
 
-    <ImageView
-        android:id="@+id/ivPhotoPreview"
+    <HorizontalScrollView
         android:layout_width="match_parent"
-        android:layout_height="150dp"
-        android:scaleType="centerCrop"
-        android:background="#EEEEEE"
-        android:layout_marginBottom="24dp"/>
+        android:layout_height="120dp"
+        android:layout_marginBottom="16dp">
+        <LinearLayout
+            android:id="@+id/llPhotosContainer"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:orientation="horizontal"/>
+    </HorizontalScrollView>
 
     <Button
         android:id="@+id/btnSave"
