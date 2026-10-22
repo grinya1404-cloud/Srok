@@ -2,14 +2,19 @@ package com.example.srok;
 
 import android.app.DatePickerDialog;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
+import java.io.File;
 import java.time.LocalDate;
 import java.util.Calendar;
 
@@ -29,19 +34,22 @@ public class DetailActivity extends AppCompatActivity {
         String typeStr = getIntent().getStringExtra("type");
         String dateStr = getIntent().getStringExtra("date");
         String note = getIntent().getStringExtra("note");
+        String photoPath = getIntent().getStringExtra("photoPath"); // НОВОЕ
 
         if (title == null || dateStr == null) {
             finish(); // Если данных нет, закрываем экран
             return;
         }
 
-        currentCard = new Card(id, title, CardType.valueOf(typeStr), LocalDate.parse(dateStr), note);
+        // Передаем photoPath в конструктор
+        currentCard = new Card(id, title, CardType.valueOf(typeStr), LocalDate.parse(dateStr), note, photoPath);
 
         // Находим элементы
         TextView tvTitle = findViewById(R.id.tvDetailTitle);
         TextView tvType = findViewById(R.id.tvDetailType);
         tvDetailDate = findViewById(R.id.tvDetailDate);
         TextView tvNote = findViewById(R.id.tvDetailNote);
+        ImageView ivPhoto = findViewById(R.id.ivDetailPhoto); // НОВОЕ
         Button btnExtend = findViewById(R.id.btnExtend);
         Button btnDelete = findViewById(R.id.btnDelete);
 
@@ -49,7 +57,21 @@ public class DetailActivity extends AppCompatActivity {
         tvTitle.setText(currentCard.title);
         tvType.setText(typeLabel(currentCard.type));
         updateDateText();
-        tvNote.setText(currentCard.note.isEmpty() ? "Нет заметки" : currentCard.note);
+        tvNote.setText(currentCard.note == null || currentCard.note.isEmpty() ? "Нет заметки" : currentCard.note);
+
+        // Отображение фото
+        if (currentCard.photoPath != null && !currentCard.photoPath.isEmpty()) {
+            File imgFile = new File(currentCard.photoPath);
+            if (imgFile.exists()) {
+                Bitmap myBitmap = BitmapFactory.decodeFile(imgFile.getAbsolutePath());
+                ivPhoto.setImageBitmap(myBitmap);
+                ivPhoto.setVisibility(View.VISIBLE);
+            } else {
+                ivPhoto.setVisibility(View.GONE);
+            }
+        } else {
+            ivPhoto.setVisibility(View.GONE);
+        }
 
         // Кнопка "Продлить"
         btnExtend.setOnClickListener(v -> {
@@ -95,6 +117,7 @@ public class DetailActivity extends AppCompatActivity {
         resultIntent.putExtra("type", currentCard.type.name());
         resultIntent.putExtra("date", currentCard.expiryDate.toString());
         resultIntent.putExtra("note", currentCard.note);
+        resultIntent.putExtra("photoPath", currentCard.photoPath); // НОВОЕ
         resultIntent.putExtra("isDeleted", isDeleted);
         
         setResult(RESULT_OK, resultIntent);

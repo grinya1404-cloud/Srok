@@ -59,5 +59,12 @@
         android:text="Удалить"
         android:backgroundTint="@color/accent_red"
         android:textColor="@color/white"/>
+    
+    <ImageView
+        android:id="@+id/ivDetailPhoto"
+        android:layout_width="match_parent"
+        android:layout_height="200dp"
+        android:scaleType="centerCrop"
+        android:layout_marginTop="24dp"/>
 
 </LinearLayout>

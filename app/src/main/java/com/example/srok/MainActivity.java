@@ -44,6 +44,7 @@ public class MainActivity extends AppCompatActivity {
       intent.putExtra("type", card.type.name());
       intent.putExtra("date", card.expiryDate.toString());
       intent.putExtra("note", card.note);
+      intent.putExtra("photoPath", card.photoPath); // <-- ДОБАВИТЬ СЮДА
       startActivityForResult(intent, REQUEST_DETAIL_CARD);
     });
 
@@ -140,15 +141,13 @@ public class MainActivity extends AppCompatActivity {
 
   private void loadMockData() {
     LocalDate today = LocalDate.now();
-    allCards.add(new Card(1, "ОСАГО", CardType.INSURANCE, today.plusDays(4), ""));
-    allCards
-        .add(new Card(2, "Xiaomi 14", CardType.WARRANTY, today.plusDays(21), "аккумулятор 6 мес"));
-    allCards.add(new Card(3, "Паспорт РФ", CardType.DOCUMENT, today.plusDays(60), ""));
-    allCards.add(new Card(4, "Холодильник Bosch", CardType.WARRANTY, today.plusMonths(11), ""));
-    allCards.add(new Card(5, "Загранпаспорт", CardType.DOCUMENT, today.plusYears(2), ""));
-    allCards.add(
-        new Card(6, "Страховка квартиры", CardType.INSURANCE, today.plusDays(-2), "просрочена"));
-  }
+    allCards.add(new Card(1, "ОСАГО", CardType.INSURANCE, today.plusDays(4), "", null));
+    allCards.add(new Card(2, "Xiaomi 14", CardType.WARRANTY, today.plusDays(21), "аккумулятор 6 мес", null));
+    allCards.add(new Card(3, "Паспорт РФ", CardType.DOCUMENT, today.plusDays(60), "", null));
+    allCards.add(new Card(4, "Холодильник Bosch", CardType.WARRANTY, today.plusMonths(11), "", null));
+    allCards.add(new Card(5, "Загранпаспорт", CardType.DOCUMENT, today.plusYears(2), "", null));
+    allCards.add(new Card(6, "Страховка квартиры", CardType.INSURANCE, today.plusDays(-2), "просрочена", null));
+}
 
   @Override
   protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -160,13 +159,13 @@ public class MainActivity extends AppCompatActivity {
       String typeStr = data.getStringExtra("type");
       String dateStr = data.getStringExtra("date");
       String note = data.getStringExtra("note");
-
+      String photoPath = data.getStringExtra("photoPath");
       CardType type = CardType.valueOf(typeStr);
       LocalDate date = LocalDate.parse(dateStr);
 
       // Добавляем карточку
-      allCards.add(new Card(System.currentTimeMillis(), title, type, date, note));
-
+      // allCards.add(new Card(System.currentTimeMillis(), title, type, date, note));
+      allCards.add(new Card(System.currentTimeMillis(), title, type, date, note, photoPath));
       // СОХРАНЯЕМ В ПАМЯТЬ
       storage.saveCards(allCards);
 
@@ -190,10 +189,12 @@ public class MainActivity extends AppCompatActivity {
       } else {
         // Если нажали "Продлить" — обновляем дату
         String newDateStr = data.getStringExtra("date");
+        String updatedPhoto = data.getStringExtra("photoPath"); // <-- ДОБАВИТЬ
         LocalDate newDate = LocalDate.parse(newDateStr);
         for (Card c : allCards) {
           if (c.id == id) {
             c.expiryDate = newDate;
+            c.photoPath = updatedPhoto; // <-- ДОБАВИТЬ
             break;
           }
         }

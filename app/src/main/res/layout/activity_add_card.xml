@@ -61,6 +61,30 @@
         android:hint="Например: аккумулятор 6 мес"
         android:inputType="text"
         android:layout_marginBottom="24dp"/>
+    
+        <!-- ... предыдущие поля ... -->
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Фото (чек/талон)"
+        android:textStyle="bold"
+        android:layout_marginBottom="4dp"/>
+
+    <Button
+        android:id="@+id/btnPickPhoto"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Сделать фото / Выбрать"
+        android:layout_marginBottom="8dp"/>
+
+    <ImageView
+        android:id="@+id/ivPhotoPreview"
+        android:layout_width="match_parent"
+        android:layout_height="150dp"
+        android:scaleType="centerCrop"
+        android:background="#EEEEEE"
+        android:layout_marginBottom="24dp"/>
 
     <Button
         android:id="@+id/btnSave"
