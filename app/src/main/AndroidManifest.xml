@@ -10,6 +10,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.AppCompat.DayNight.NoActionBar">
 
+        
         <!-- Главный экран -->
         <activity
             android:name=".MainActivity"
@@ -23,6 +24,10 @@
         <!-- Экран добавления карточки -->
         <activity
             android:name=".AddCardActivity"
+            android:exported="false" />
+        
+        <activity 
+            android:name=".DetailActivity" 
             android:exported="false" />
 
     </application>

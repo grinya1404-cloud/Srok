@@ -16,141 +16,203 @@ import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
 
-    private ActivityMainBinding b;
-    private CardAdapter adapter;
-    private List<Card> allCards = new ArrayList<>();
-    private CardType filter = null;
-    
-    // Наше хранилище
-    private CardStorage storage;
-    
-    private static final int REQUEST_ADD_CARD = 100;
+  private ActivityMainBinding b;
+  private CardAdapter adapter;
+  private List<Card> allCards = new ArrayList<>();
+  private CardType filter = null;
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        b = ActivityMainBinding.inflate(getLayoutInflater());
-        setContentView(b.getRoot());
+  // Наше хранилище
+  private CardStorage storage;
 
-        // Убрали setSupportActionBar, так как тулбар теперь сам по себе
-        b.toolbar.setNavigationOnClickListener(v ->
-                b.drawerLayout.openDrawer(GravityCompat.START));
+  private static final int REQUEST_DETAIL_CARD = 200;
 
-        adapter = new CardAdapter(card ->
-                Toast.makeText(this, card.title + " → карточка (позже)",
-                        Toast.LENGTH_SHORT).show());
+  private static final int REQUEST_ADD_CARD = 100;
 
-        b.recyclerView.setLayoutManager(new LinearLayoutManager(this));
-        b.recyclerView.setAdapter(adapter);
+  @Override
+  protected void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    b = ActivityMainBinding.inflate(getLayoutInflater());
+    setContentView(b.getRoot());
 
-        // Открытие экрана добавления
-        b.fabAdd.setOnClickListener(v -> {
-            Intent intent = new Intent(MainActivity.this, AddCardActivity.class);
-            startActivityForResult(intent, REQUEST_ADD_CARD);
-        });
+    // Убрали setSupportActionBar, так как тулбар теперь сам по себе
+    b.toolbar.setNavigationOnClickListener(v -> b.drawerLayout.openDrawer(GravityCompat.START));
 
-        setupDrawer();
+    adapter = new CardAdapter(card -> {
+      Intent intent = new Intent(MainActivity.this, DetailActivity.class);
+      intent.putExtra("id", card.id);
+      intent.putExtra("title", card.title);
+      intent.putExtra("type", card.type.name());
+      intent.putExtra("date", card.expiryDate.toString());
+      intent.putExtra("note", card.note);
+      startActivityForResult(intent, REQUEST_DETAIL_CARD);
+    });
 
-        // Инициализация хранилища и загрузка данных
-        storage = new CardStorage(this);
-        allCards = storage.loadCards();
-        
-        // Если список пуст (первый запуск), добавляем тестовые данные
-        if (allCards.isEmpty()) {
-            loadMockData();
-            storage.saveCards(allCards); // Сохраняем их сразу, чтобы не добавлялись каждый раз
+    b.recyclerView.setLayoutManager(new LinearLayoutManager(this));
+    b.recyclerView.setAdapter(adapter);
+
+    // Открытие экрана добавления
+    b.fabAdd.setOnClickListener(v -> {
+      Intent intent = new Intent(MainActivity.this, AddCardActivity.class);
+      startActivityForResult(intent, REQUEST_ADD_CARD);
+    });
+
+    setupDrawer();
+
+    // Инициализация хранилища и загрузка данных
+    storage = new CardStorage(this);
+    allCards = storage.loadCards();
+
+    // Если список пуст (первый запуск), добавляем тестовые данные
+    if (allCards.isEmpty()) {
+      loadMockData();
+      storage.saveCards(allCards); // Сохраняем их сразу, чтобы не добавлялись каждый раз
+    }
+
+    applyFilter();
+  }
+
+  private void setupDrawer() {
+    b.navAll.setOnClickListener(v -> {
+      filter = null;
+      applyFilter();
+      closeDrawer();
+    });
+    b.navWarranty.setOnClickListener(v -> {
+      filter = CardType.WARRANTY;
+      applyFilter();
+      closeDrawer();
+    });
+    b.navDocument.setOnClickListener(v -> {
+      filter = CardType.DOCUMENT;
+      applyFilter();
+      closeDrawer();
+    });
+    b.navInsurance.setOnClickListener(v -> {
+      filter = CardType.INSURANCE;
+      applyFilter();
+      closeDrawer();
+    });
+    b.navSettings.setOnClickListener(v -> {
+      Toast.makeText(this, "Настройки (позже)", Toast.LENGTH_SHORT).show();
+      closeDrawer();
+    });
+  }
+
+  private void closeDrawer() {
+    b.drawerLayout.closeDrawer(GravityCompat.START);
+  }
+
+  private void applyFilter() {
+    List<Card> filtered = new ArrayList<>();
+    for (Card c : allCards) {
+      if (filter == null || c.type == filter)
+        filtered.add(c);
+    }
+    // Сортировка по близости срока
+    filtered.sort((a, b) -> a.expiryDate.compareTo(b.expiryDate));
+    adapter.submit(filtered);
+
+    int attention = 0;
+    for (Card c : filtered) {
+      if (StatusUtils.getStatus(c.expiryDate) != StatusUtils.Status.GREEN)
+        attention++;
+    }
+    b.tvSummary.setText(attention == 0 ? "Все сроки в порядке" : attention + " требуют внимания");
+
+    // Показываем заголовок только для конкретных фильтров
+    if (filter != null) {
+      b.toolbar.setTitle(titleFor(filter));
+    } else {
+      b.toolbar.setTitle("Срок"); // Или "" если хотите совсем убрать
+    }
+  }
+
+  private String titleFor(CardType t) {
+    switch (t) {
+      case WARRANTY:
+        return "Гарантии";
+      case DOCUMENT:
+        return "Документы";
+      default:
+        return "Страховки";
+    }
+  }
+
+  private void loadMockData() {
+    LocalDate today = LocalDate.now();
+    allCards.add(new Card(1, "ОСАГО", CardType.INSURANCE, today.plusDays(4), ""));
+    allCards
+        .add(new Card(2, "Xiaomi 14", CardType.WARRANTY, today.plusDays(21), "аккумулятор 6 мес"));
+    allCards.add(new Card(3, "Паспорт РФ", CardType.DOCUMENT, today.plusDays(60), ""));
+    allCards.add(new Card(4, "Холодильник Bosch", CardType.WARRANTY, today.plusMonths(11), ""));
+    allCards.add(new Card(5, "Загранпаспорт", CardType.DOCUMENT, today.plusYears(2), ""));
+    allCards.add(
+        new Card(6, "Страховка квартиры", CardType.INSURANCE, today.plusDays(-2), "просрочена"));
+  }
+
+  @Override
+  protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+    super.onActivityResult(requestCode, resultCode, data);
+
+    // 1. Обработка добавления НОВОЙ карточки (у вас уже есть)
+    if (requestCode == REQUEST_ADD_CARD && resultCode == RESULT_OK && data != null) {
+      String title = data.getStringExtra("title");
+      String typeStr = data.getStringExtra("type");
+      String dateStr = data.getStringExtra("date");
+      String note = data.getStringExtra("note");
+
+      CardType type = CardType.valueOf(typeStr);
+      LocalDate date = LocalDate.parse(dateStr);
+
+      // Добавляем карточку
+      allCards.add(new Card(System.currentTimeMillis(), title, type, date, note));
+
+      // СОХРАНЯЕМ В ПАМЯТЬ
+      storage.saveCards(allCards);
+
+      // Обновляем экран
+      applyFilter();
+    }
+
+    // 2. Обработка возврата с экрана ДЕТАЛИ (удаление или продление)
+    if (requestCode == REQUEST_DETAIL_CARD && resultCode == RESULT_OK && data != null) {
+      long id = data.getLongExtra("id", 0);
+      boolean isDeleted = data.getBooleanExtra("isDeleted", false);
+
+      if (isDeleted) {
+        // Если нажали "Удалить" — удаляем из списка
+        for (int i = 0; i < allCards.size(); i++) {
+          if (allCards.get(i).id == id) {
+            allCards.remove(i);
+            break;
+          }
         }
-
-        applyFilter();
-    }
-
-    private void setupDrawer() {
-        b.navAll.setOnClickListener(v -> { filter = null; applyFilter(); closeDrawer(); });
-        b.navWarranty.setOnClickListener(v -> { filter = CardType.WARRANTY; applyFilter(); closeDrawer(); });
-        b.navDocument.setOnClickListener(v -> { filter = CardType.DOCUMENT; applyFilter(); closeDrawer(); });
-        b.navInsurance.setOnClickListener(v -> { filter = CardType.INSURANCE; applyFilter(); closeDrawer(); });
-        b.navSettings.setOnClickListener(v -> {
-            Toast.makeText(this, "Настройки (позже)", Toast.LENGTH_SHORT).show();
-            closeDrawer();
-        });
-    }
-
-    private void closeDrawer() {
-        b.drawerLayout.closeDrawer(GravityCompat.START);
-    }
-
-    private void applyFilter() {
-        List<Card> filtered = new ArrayList<>();
+      } else {
+        // Если нажали "Продлить" — обновляем дату
+        String newDateStr = data.getStringExtra("date");
+        LocalDate newDate = LocalDate.parse(newDateStr);
         for (Card c : allCards) {
-            if (filter == null || c.type == filter) filtered.add(c);
+          if (c.id == id) {
+            c.expiryDate = newDate;
+            break;
+          }
         }
-        // Сортировка по близости срока
-        filtered.sort((a, b) -> a.expiryDate.compareTo(b.expiryDate));
-        adapter.submit(filtered);
+      }
 
-        int attention = 0;
-        for (Card c : filtered) {
-            if (StatusUtils.getStatus(c.expiryDate) != StatusUtils.Status.GREEN) attention++;
-        }
-        b.tvSummary.setText(attention == 0
-                ? "Все сроки в порядке"
-                : attention + " требуют внимания");
+      // Сохраняем изменения (удаление или новую дату) в память
+      storage.saveCards(allCards);
 
-        // Показываем заголовок только для конкретных фильтров
-        if (filter != null) {
-            b.toolbar.setTitle(titleFor(filter));
-        } else {
-            b.toolbar.setTitle("Срок"); // Или "" если хотите совсем убрать
-        }
+      // Обновляем экран
+      applyFilter();
     }
+  }
 
-    private String titleFor(CardType t) {
-        switch (t) {
-            case WARRANTY:  return "Гарантии";
-            case DOCUMENT:  return "Документы";
-            default:        return "Страховки";
-        }
+  @Override
+  public void onBackPressed() {
+    if (b.drawerLayout.isDrawerOpen(GravityCompat.START)) {
+      b.drawerLayout.closeDrawer(GravityCompat.START);
+    } else {
+      super.onBackPressed();
     }
-
-    private void loadMockData() {
-        LocalDate today = LocalDate.now();
-        allCards.add(new Card(1, "ОСАГО", CardType.INSURANCE, today.plusDays(4), ""));
-        allCards.add(new Card(2, "Xiaomi 14", CardType.WARRANTY, today.plusDays(21), "аккумулятор 6 мес"));
-        allCards.add(new Card(3, "Паспорт РФ", CardType.DOCUMENT, today.plusDays(60), ""));
-        allCards.add(new Card(4, "Холодильник Bosch", CardType.WARRANTY, today.plusMonths(11), ""));
-        allCards.add(new Card(5, "Загранпаспорт", CardType.DOCUMENT, today.plusYears(2), ""));
-        allCards.add(new Card(6, "Страховка квартиры", CardType.INSURANCE, today.plusDays(-2), "просрочена"));
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_ADD_CARD && resultCode == RESULT_OK && data != null) {
-            String title = data.getStringExtra("title");
-            String typeStr = data.getStringExtra("type");
-            String dateStr = data.getStringExtra("date");
-            String note = data.getStringExtra("note");
-
-            CardType type = CardType.valueOf(typeStr);
-            LocalDate date = LocalDate.parse(dateStr);
-
-            // Добавляем карточку
-            allCards.add(new Card(System.currentTimeMillis(), title, type, date, note));
-            
-            // СОХРАНЯЕМ В ПАМЯТЬ
-            storage.saveCards(allCards);
-            
-            // Обновляем экран
-            applyFilter();
-        }
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (b.drawerLayout.isDrawerOpen(GravityCompat.START)) {
-            b.drawerLayout.closeDrawer(GravityCompat.START);
-        } else {
-            super.onBackPressed();
-        }
-    }
+  }
 }
