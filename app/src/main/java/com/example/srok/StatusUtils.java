@@ -7,7 +7,6 @@ public class StatusUtils {
 
     public enum Status { RED, YELLOW, GREEN }
 
-    /** Правило: <=7 дней — красный, <=90 — жёлтый, иначе зелёный. */
     public static Status getStatus(LocalDate expiry) {
         long days = ChronoUnit.DAYS.between(LocalDate.now(), expiry);
         if (days <= 7) return Status.RED;
@@ -15,7 +14,6 @@ public class StatusUtils {
         return Status.GREEN;
     }
 
-    /** "Через 4 дня", "Сегодня", "Просрочено на 2 дня" */
     public static String getHumanDate(LocalDate expiry) {
         long days = ChronoUnit.DAYS.between(LocalDate.now(), expiry);
         if (days < 0) return "Просрочено на " + Math.abs(days) + " дн.";

@@ -1,19 +1,13 @@
 package com.example.srok;
 
 import android.os.Bundle;
-import android.view.Gravity;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.GravityCompat;
-import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
-import com.example.srok.R;
-import com.example.srok.Card;
-import com.example.srok.CardType;
 import com.example.srok.databinding.ActivityMainBinding;
-import com.example.srok.StatusUtils;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -24,7 +18,7 @@ public class MainActivity extends AppCompatActivity {
     private ActivityMainBinding b;
     private CardAdapter adapter;
     private List<Card> allCards = new ArrayList<>();
-    private CardType filter = null; // null = показать всё
+    private CardType filter = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -72,7 +66,6 @@ public class MainActivity extends AppCompatActivity {
         for (Card c : allCards) {
             if (filter == null || c.type == filter) filtered.add(c);
         }
-        // Сортировка по близости срока
         filtered.sort((a, b) -> a.expiryDate.compareTo(b.expiryDate));
         adapter.submit(filtered);
 

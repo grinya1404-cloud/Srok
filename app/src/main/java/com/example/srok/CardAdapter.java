@@ -7,11 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.example.srok.R;
-import com.example.srok.Card;
-import com.example.srok.CardType;
 import com.example.srok.databinding.ItemCardBinding;
-import com.example.srok.StatusUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,7 +28,7 @@ public class CardAdapter extends RecyclerView.Adapter<CardAdapter.VH> {
     public void submit(List<Card> newItems) {
         items.clear();
         items.addAll(newItems);
-        notifyDataSetChanged(); // для MVP; DiffUtil — позже
+        notifyDataSetChanged();
     }
 
     @NonNull
