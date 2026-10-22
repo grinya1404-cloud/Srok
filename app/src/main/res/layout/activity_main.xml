@@ -78,23 +78,15 @@
             android:id="@+id/navAll"
             style="@style/DrawerItem"
             android:text="Все сроки"/>
-
+        
         <View style="@style/DrawerDivider"/>
 
-        <TextView
-            android:id="@+id/navWarranty"
-            style="@style/DrawerItem"
-            android:text="Гарантии"/>
-
-        <TextView
-            android:id="@+id/navDocument"
-            style="@style/DrawerItem"
-            android:text="Документы"/>
-
-        <TextView
-            android:id="@+id/navInsurance"
-            style="@style/DrawerItem"
-            android:text="Страховки"/>
+        <!-- СЮДА КОД БУДЕТ ДОБАВЛЯТЬ ТИПЫ ДИНАМИЧЕСКИ -->
+        <LinearLayout
+            android:id="@+id/llDynamicTypes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
 
         <View style="@style/DrawerDivider"/>
 

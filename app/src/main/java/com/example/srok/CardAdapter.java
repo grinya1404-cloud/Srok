@@ -1,10 +1,10 @@
 package com.example.srok;
 
+import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.srok.databinding.ItemCardBinding;
@@ -20,9 +20,11 @@ public class CardAdapter extends RecyclerView.Adapter<CardAdapter.VH> {
 
     private final List<Card> items = new ArrayList<>();
     private final OnCardClick listener;
+    private final TypeManager typeManager;
 
-    public CardAdapter(OnCardClick listener) {
+    public CardAdapter(OnCardClick listener, TypeManager typeManager) {
         this.listener = listener;
+        this.typeManager = typeManager;
     }
 
     public void submit(List<Card> newItems) {
@@ -42,41 +44,47 @@ public class CardAdapter extends RecyclerView.Adapter<CardAdapter.VH> {
     @Override
     public void onBindViewHolder(@NonNull VH h, int position) {
         Card card = items.get(position);
+        CardTypeConfig config = typeManager.getTypeById(card.typeId);
+
         h.binding.tvTitle.setText(card.title);
-        h.binding.tvType.setText(typeLabel(card.type));
+        h.binding.tvType.setText(config.displayName);
         h.binding.tvDate.setText(StatusUtils.getHumanDate(card.expiryDate));
 
         StatusUtils.Status status = StatusUtils.getStatus(card.expiryDate);
+        int stripeColor;
+        int bgColor;
 
-        int bgRes, stripeRes;
+        // Базовый цвет типа (из конфига)
+        int typeColor = Color.parseColor(config.colorHex);
+
+        // Корректируем в зависимости от светофора
         switch (status) {
             case RED:
-                bgRes = R.color.bg_red;
-                stripeRes = R.color.accent_red;
+                stripeColor = Color.parseColor("#E53935"); // Красный светофор
+                bgColor = Color.parseColor("#FFEBEE");
                 break;
             case YELLOW:
-                bgRes = R.color.bg_yellow;
-                stripeRes = R.color.accent_yellow;
+                stripeColor = Color.parseColor("#F9A825"); // Желтый
+                bgColor = Color.parseColor("#FFF8E1");
                 break;
             default:
-                bgRes = R.color.bg_green;
-                stripeRes = R.color.accent_green;
+                stripeColor = typeColor; // Зеленый светофор = цвет типа
+                // Делаем фон очень светлым (смешиваем с белым)
+                bgColor = blendWithWhite(typeColor, 0.9f);
         }
 
-        h.binding.rowContainer.setBackgroundColor(
-                ContextCompat.getColor(h.itemView.getContext(), bgRes));
-        h.binding.statusStripe.setBackgroundColor(
-                ContextCompat.getColor(h.itemView.getContext(), stripeRes));
+        h.binding.rowContainer.setBackgroundColor(bgColor);
+        h.binding.statusStripe.setBackgroundColor(stripeColor);
 
         h.itemView.setOnClickListener(v -> listener.onClick(card));
     }
 
-    private String typeLabel(CardType type) {
-        switch (type) {
-            case WARRANTY:  return "Гарантия";
-            case INSURANCE: return "Страховка";
-            default:        return "Документ";
-        }
+    // Вспомогательный метод для осветления цвета
+    private int blendWithWhite(int color, float factor) {
+        int r = (int) (Color.red(color) + (255 - Color.red(color)) * factor);
+        int g = (int) (Color.green(color) + (255 - Color.green(color)) * factor);
+        int b = (int) (Color.blue(color) + (255 - Color.blue(color)) * factor);
+        return Color.rgb(r, g, b);
     }
 
     @Override

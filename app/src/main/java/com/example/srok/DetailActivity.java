@@ -8,7 +8,6 @@ import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -23,6 +22,7 @@ public class DetailActivity extends AppCompatActivity {
     private Card currentCard;
     private TextView tvDetailDate;
     private LinearLayout llDetailPhotos;
+    private TypeManager typeManager;
 
     private static final int REQUEST_EDIT_CARD = 300;
 
@@ -30,33 +30,27 @@ public class DetailActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_detail);
+        typeManager = new TypeManager(this);
 
         long id = getIntent().getLongExtra("id", 0);
         String title = getIntent().getStringExtra("title");
-        String typeStr = getIntent().getStringExtra("type");
+        String typeId = getIntent().getStringExtra("typeId");
         String dateStr = getIntent().getStringExtra("date");
         String note = getIntent().getStringExtra("note");
         ArrayList<String> photoPaths = getIntent().getStringArrayListExtra("photoPaths");
 
-        if (title == null || dateStr == null) {
-            finish();
-            return;
-        }
+        if (title == null || dateStr == null) { finish(); return; }
 
-        currentCard = new Card(id, title, CardType.valueOf(typeStr), LocalDate.parse(dateStr), note, photoPaths);
+        currentCard = new Card(id, title, typeId, LocalDate.parse(dateStr), note, photoPaths);
 
-        TextView tvTitle = findViewById(R.id.tvDetailTitle);
-        TextView tvType = findViewById(R.id.tvDetailType);
         tvDetailDate = findViewById(R.id.tvDetailDate);
-        TextView tvNote = findViewById(R.id.tvDetailNote);
         llDetailPhotos = findViewById(R.id.llDetailPhotos);
         Button btnExtend = findViewById(R.id.btnExtend);
         Button btnDelete = findViewById(R.id.btnDelete);
-        Button btnEdit = findViewById(R.id.btnEdit); // Новая кнопка
+        Button btnEdit = findViewById(R.id.btnEdit);
 
         updateUI();
 
-        // Кнопка "Продлить"
         btnExtend.setOnClickListener(v -> {
             Calendar cal = Calendar.getInstance();
             new DatePickerDialog(this, (view, year, month, dayOfMonth) -> {
@@ -66,23 +60,19 @@ public class DetailActivity extends AppCompatActivity {
             }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show();
         });
 
-        // Кнопка "Удалить"
         btnDelete.setOnClickListener(v -> {
             new AlertDialog.Builder(this)
                     .setTitle("Удалить карточку?")
-                    .setMessage("Вы уверены?")
                     .setPositiveButton("Удалить", (dialog, which) -> returnResult(true))
-                    .setNegativeButton("Отмена", null)
-                    .show();
+                    .setNegativeButton("Отмена", null).show();
         });
 
-        // Кнопка "Редактировать"
         btnEdit.setOnClickListener(v -> {
             Intent intent = new Intent(this, AddCardActivity.class);
             intent.putExtra("isEdit", true);
             intent.putExtra("id", currentCard.id);
             intent.putExtra("title", currentCard.title);
-            intent.putExtra("type", currentCard.type.name());
+            intent.putExtra("typeId", currentCard.typeId);
             intent.putExtra("date", currentCard.expiryDate.toString());
             intent.putExtra("note", currentCard.note);
             intent.putStringArrayListExtra("photoPaths", new ArrayList<>(currentCard.photoPaths));
@@ -95,13 +85,14 @@ public class DetailActivity extends AppCompatActivity {
         TextView tvType = findViewById(R.id.tvDetailType);
         TextView tvNote = findViewById(R.id.tvDetailNote);
 
+        CardTypeConfig config = typeManager.getTypeById(currentCard.typeId);
+
         tvTitle.setText(currentCard.title);
-        tvType.setText(typeLabel(currentCard.type));
+        tvType.setText(config.displayName);
         tvDetailDate.setText("Срок: " + currentCard.expiryDate.toString() + 
                 " (" + StatusUtils.getHumanDate(currentCard.expiryDate) + ")");
         tvNote.setText(currentCard.note == null || currentCard.note.isEmpty() ? "Нет заметки" : currentCard.note);
 
-        // Отображение фото
         llDetailPhotos.removeAllViews();
         if (currentCard.photoPaths != null) {
             for (String path : currentCard.photoPaths) {
@@ -110,19 +101,13 @@ public class DetailActivity extends AppCompatActivity {
                 lp.setMargins(8, 0, 8, 0);
                 iv.setLayoutParams(lp);
                 iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-
                 File imgFile = new File(path);
-                if (imgFile.exists()) {
-                    iv.setImageBitmap(BitmapFactory.decodeFile(path));
-                }
-
-                // Открытие на полный экран
+                if (imgFile.exists()) iv.setImageBitmap(BitmapFactory.decodeFile(path));
                 iv.setOnClickListener(v -> {
                     Intent intent = new Intent(this, PhotoViewActivity.class);
                     intent.putExtra("photoPath", path);
                     startActivity(intent);
                 });
-
                 llDetailPhotos.addView(iv);
             }
         }
@@ -132,26 +117,14 @@ public class DetailActivity extends AppCompatActivity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQUEST_EDIT_CARD && resultCode == RESULT_OK && data != null) {
-            // Обновляем данные из отредактированной карточки
             currentCard.title = data.getStringExtra("title");
-            currentCard.type = CardType.valueOf(data.getStringExtra("type"));
+            currentCard.typeId = data.getStringExtra("typeId");
             currentCard.expiryDate = LocalDate.parse(data.getStringExtra("date"));
             currentCard.note = data.getStringExtra("note");
             ArrayList<String> newPhotos = data.getStringArrayListExtra("photoPaths");
-            if (newPhotos != null) {
-                currentCard.photoPaths = newPhotos;
-            }
-            
-            updateUI(); // Перерисовываем экран
-            returnResult(false); // Отправляем обновления в MainActivity
-        }
-    }
-
-    private String typeLabel(CardType type) {
-        switch (type) {
-            case WARRANTY:  return "Гарантия";
-            case INSURANCE: return "Страховка";
-            default:        return "Документ";
+            if (newPhotos != null) currentCard.photoPaths = newPhotos;
+            updateUI();
+            returnResult(false);
         }
     }
 
@@ -159,12 +132,11 @@ public class DetailActivity extends AppCompatActivity {
         Intent resultIntent = new Intent();
         resultIntent.putExtra("id", currentCard.id);
         resultIntent.putExtra("title", currentCard.title);
-        resultIntent.putExtra("type", currentCard.type.name());
+        resultIntent.putExtra("typeId", currentCard.typeId);
         resultIntent.putExtra("date", currentCard.expiryDate.toString());
         resultIntent.putExtra("note", currentCard.note);
         resultIntent.putStringArrayListExtra("photoPaths", new ArrayList<>(currentCard.photoPaths));
         resultIntent.putExtra("isDeleted", isDeleted);
-        
         setResult(RESULT_OK, resultIntent);
         finish();
     }

@@ -7,17 +7,19 @@ import java.util.List;
 public class Card {
     public long id;
     public String title;
-    public CardType type;
+    public String typeId;       // <-- Вместо CardType. Теперь храним строку ("warranty", "custom_123")
     public LocalDate expiryDate;
     public String note;
     public List<String> photoPaths;
+    public String customData;   // <-- Для будущих особых полей (пока null)
 
-    public Card(long id, String title, CardType type, LocalDate expiryDate, String note, List<String> photoPaths) {
+    public Card(long id, String title, String typeId, LocalDate expiryDate, String note, List<String> photoPaths) {
         this.id = id;
         this.title = title;
-        this.type = type;
+        this.typeId = typeId;
         this.expiryDate = expiryDate;
         this.note = note;
         this.photoPaths = photoPaths != null ? photoPaths : new ArrayList<>();
+        this.customData = null;
     }
 }
