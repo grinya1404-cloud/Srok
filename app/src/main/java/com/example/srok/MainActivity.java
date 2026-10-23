@@ -81,12 +81,6 @@ public class MainActivity extends AppCompatActivity {
     applyFilter();
   }
 
-  @Override
-  protected void onResume() {
-    super.onResume();
-    rebuildDrawer();
-  }
-
   private void rebuildDrawer() {
     LinearLayout container = findViewById(R.id.llDynamicTypes);
     container.removeAllViews();
@@ -181,6 +175,19 @@ public class MainActivity extends AppCompatActivity {
         new ArrayList<>()));
     allCards.add(new Card(3, "Паспорт РФ", "document", today.plusDays(60), "", new ArrayList<>()));
     storage.saveCards(allCards);
+  }
+
+  @Override
+  protected void onResume() {
+    super.onResume();
+    // Перезагружаем данные, если они были изменены (например, восстановлены из бэкапа)
+    allCards = storage.loadCards();
+    if (allCards.isEmpty()) {
+      // Если карточек нет, загружаем демо-данные только при самом первом запуске
+      // (можно убрать эту проверку, если демо-данные больше не нужны)
+    }
+    rebuildDrawer();
+    applyFilter();
   }
 
   @Override

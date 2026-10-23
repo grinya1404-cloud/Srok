@@ -34,221 +34,284 @@ import java.util.zip.ZipOutputStream;
 
 public class SettingsActivity extends AppCompatActivity {
 
-    private static final int REQUEST_BACKUP = 1;
-    private static final int REQUEST_RESTORE = 2;
+  private static final int REQUEST_BACKUP = 1;
+  private static final int REQUEST_RESTORE = 2;
 
-    private Gson gson;
+  private Gson gson;
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_settings);
+  @Override
+  protected void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    setContentView(R.layout.activity_settings);
 
-        gson = new GsonBuilder()
-                .registerTypeAdapter(LocalDate.class, new TypeAdapter<LocalDate>() {
-                    @Override
-                    public void write(JsonWriter out, LocalDate value) throws IOException {
-                        if (value == null) out.nullValue();
-                        else out.value(value.toString());
-                    }
-                    @Override
-                    public LocalDate read(JsonReader in) throws IOException {
-                        if (in.peek() == com.google.gson.stream.JsonToken.NULL) {
-                            in.nextNull();
-                            return null;
-                        }
-                        return LocalDate.parse(in.nextString());
-                    }
-                }).create();
+    gson = new GsonBuilder().registerTypeAdapter(LocalDate.class, new TypeAdapter<LocalDate>() {
+      @Override
+      public void write(JsonWriter out, LocalDate value) throws IOException {
+        if (value == null)
+          out.nullValue();
+        else
+          out.value(value.toString());
+      }
 
-        Button btnBackup = findViewById(R.id.btnBackup);
-        Button btnCleanup = findViewById(R.id.btnCleanup);
-        Button btnRestore = findViewById(R.id.btnRestore);
-
-        // Экспорт (создание ZIP)
-        btnBackup.setOnClickListener(v -> {
-            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("application/zip");
-            intent.putExtra(Intent.EXTRA_TITLE, "srok_backup.zip");
-            startActivityForResult(intent, REQUEST_BACKUP);
-        });
-
-        // Импорт (восстановление из ZIP)
-        btnRestore.setOnClickListener(v -> {
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("application/zip");
-            startActivityForResult(intent, REQUEST_RESTORE);
-        });
-
-        // Очистка мусора
-        btnCleanup.setOnClickListener(v -> cleanupOrphanedPhotos());
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (resultCode == Activity.RESULT_OK && data != null) {
-            Uri uri = data.getData();
-            if (requestCode == REQUEST_BACKUP) {
-                createBackupZip(uri);
-            } else if (requestCode == REQUEST_RESTORE) {
-                restoreBackupZip(uri);
-            }
+      @Override
+      public LocalDate read(JsonReader in) throws IOException {
+        if (in.peek() == com.google.gson.stream.JsonToken.NULL) {
+          in.nextNull();
+          return null;
         }
+        return LocalDate.parse(in.nextString());
+      }
+    }).create();
+
+    Button btnBackup = findViewById(R.id.btnBackup);
+    Button btnCleanup = findViewById(R.id.btnCleanup);
+    Button btnRestore = findViewById(R.id.btnRestore);
+
+    // Экспорт (создание ZIP)
+    btnBackup.setOnClickListener(v -> {
+      Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+      intent.addCategory(Intent.CATEGORY_OPENABLE);
+      intent.setType("application/zip");
+      intent.putExtra(Intent.EXTRA_TITLE, "srok_backup.zip");
+      startActivityForResult(intent, REQUEST_BACKUP);
+    });
+
+    // Импорт (восстановление из ZIP)
+    btnRestore.setOnClickListener(v -> {
+      Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+      intent.addCategory(Intent.CATEGORY_OPENABLE);
+      intent.setType("application/zip");
+      startActivityForResult(intent, REQUEST_RESTORE);
+    });
+
+    // Очистка мусора
+    btnCleanup.setOnClickListener(v -> cleanupOrphanedPhotos());
+  }
+
+  @Override
+  protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+    super.onActivityResult(requestCode, resultCode, data);
+    if (resultCode == Activity.RESULT_OK && data != null) {
+      Uri uri = data.getData();
+      if (requestCode == REQUEST_BACKUP) {
+        createBackupZip(uri);
+      } else if (requestCode == REQUEST_RESTORE) {
+        restoreBackupZip(uri);
+      }
     }
+  }
 
-    private void createBackupZip(Uri uri) {
-        try {
-            CardStorage storage = new CardStorage(this);
-            TypeManager typeManager = new TypeManager(this);
-            List<Card> cards = storage.loadCards();
-            List<CardTypeConfig> types = typeManager.getTypes();
+  private void createBackupZip(Uri uri) {
+    try {
+      CardStorage storage = new CardStorage(this);
+      TypeManager typeManager = new TypeManager(this);
+      List<Card> cards = storage.loadCards();
+      List<CardTypeConfig> types = typeManager.getTypes();
 
-            String cardsJson = gson.toJson(cards);
-            String typesJson = gson.toJson(types);
+      String cardsJson = gson.toJson(cards);
+      String typesJson = gson.toJson(types);
 
-            Set<String> usedPhotos = new HashSet<>();
-            for (Card c : cards) {
-                if (c.photoPaths != null) usedPhotos.addAll(c.photoPaths);
-            }
+      Set<String> usedPhotos = new HashSet<>();
+      for (Card c : cards) {
+        if (c.photoPaths != null)
+          usedPhotos.addAll(c.photoPaths);
+      }
 
-            OutputStream os = getContentResolver().openOutputStream(uri);
-            ZipOutputStream zos = new ZipOutputStream(os);
+      OutputStream os = getContentResolver().openOutputStream(uri);
+      ZipOutputStream zos = new ZipOutputStream(os);
 
-            // 1. JSON
-            zos.putNextEntry(new ZipEntry("backup.json"));
-            String fullJson = "{\"cards\":" + cardsJson + ",\"types\":" + typesJson + "}";
-            zos.write(fullJson.getBytes());
-            zos.closeEntry();
+      // 1. JSON
+      zos.putNextEntry(new ZipEntry("backup.json"));
+      String fullJson = "{\"cards\":" + cardsJson + ",\"types\":" + typesJson + "}";
+      zos.write(fullJson.getBytes());
+      zos.closeEntry();
 
-            // 2. Фото
-            for (String path : usedPhotos) {
-                File file = new File(path);
-                if (file.exists()) {
-                    zos.putNextEntry(new ZipEntry("photos/" + file.getName()));
-                    FileInputStream fis = new FileInputStream(file);
-                    byte[] buffer = new byte[4096];
-                    int len;
-                    while ((len = fis.read(buffer)) > 0) zos.write(buffer, 0, len);
-                    fis.close();
-                    zos.closeEntry();
-                }
-            }
-
-            zos.close();
-            os.close();
-            Toast.makeText(this, "ZIP-бэкап сохранен!", Toast.LENGTH_LONG).show();
-        } catch (Exception e) {
-            Toast.makeText(this, "Ошибка экспорта: " + e.getMessage(), Toast.LENGTH_LONG).show();
+      // 2. Фото
+      for (String path : usedPhotos) {
+        File file = new File(path);
+        if (file.exists()) {
+          zos.putNextEntry(new ZipEntry("photos/" + file.getName()));
+          FileInputStream fis = new FileInputStream(file);
+          byte[] buffer = new byte[4096];
+          int len;
+          while ((len = fis.read(buffer)) > 0)
+            zos.write(buffer, 0, len);
+          fis.close();
+          zos.closeEntry();
         }
+      }
+
+      zos.close();
+      os.close();
+      Toast.makeText(this, "ZIP-бэкап сохранен!", Toast.LENGTH_LONG).show();
+    } catch (Exception e) {
+      Toast.makeText(this, "Ошибка экспорта: " + e.getMessage(), Toast.LENGTH_LONG).show();
     }
+  }
 
-    private void restoreBackupZip(Uri uri) {
-        try {
-            InputStream is = getContentResolver().openInputStream(uri);
-            ZipInputStream zis = new ZipInputStream(is);
+  private void restoreBackupZip(Uri uri) {
+    try {
+      InputStream is = getContentResolver().openInputStream(uri);
+      ZipInputStream zis = new ZipInputStream(is);
 
-            File tempDir = new File(getCacheDir(), "restore_temp");
-            if (tempDir.exists()) deleteDir(tempDir);
-            tempDir.mkdirs();
+      File tempDir = new File(getCacheDir(), "restore_temp");
+      if (tempDir.exists())
+        deleteDir(tempDir);
+      tempDir.mkdirs();
 
-            ZipEntry entry;
-            String fullJson = null;
+      ZipEntry entry;
+      String fullJson = null;
 
-            while ((entry = zis.getNextEntry()) != null) {
-                if (entry.getName().equals("backup.json")) {
-                    java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
-                    byte[] buffer = new byte[4096];
-                    int len;
-                    while ((len = zis.read(buffer)) > 0) baos.write(buffer, 0, len);
-                    fullJson = baos.toString("UTF-8");
-                } else if (entry.getName().startsWith("photos/")) {
-                    File outFile = new File(tempDir, entry.getName().substring(7));
-                    FileOutputStream fos = new FileOutputStream(outFile);
-                    byte[] buffer = new byte[4096];
-                    int len;
-                    while ((len = zis.read(buffer)) > 0) fos.write(buffer, 0, len);
-                    fos.close();
-                }
-                zis.closeEntry();
-            }
-            zis.close();
-            is.close();
-
-            if (fullJson == null) {
-                Toast.makeText(this, "backup.json не найден", Toast.LENGTH_LONG).show();
-                return;
-            }
-
-            com.google.gson.JsonObject root = com.google.gson.JsonParser.parseString(fullJson).getAsJsonObject();
-            Type cardListType = new TypeToken<List<Card>>(){}.getType();
-            Type typeListType = new TypeToken<List<CardTypeConfig>>(){}.getType();
-
-            List<Card> restoredCards = gson.fromJson(root.get("cards"), cardListType);
-            List<CardTypeConfig> restoredTypes = gson.fromJson(root.get("types"), typeListType);
-
-            for (Card c : restoredCards) {
-                if (c.photoPaths != null) {
-                    List<String> newPaths = new ArrayList<>();
-                    for (String oldPath : c.photoPaths) {
-                        File oldFile = new File(tempDir, new File(oldPath).getName());
-                        if (oldFile.exists()) {
-                            File newFile = new File(getFilesDir(), oldFile.getName());
-                            copyFile(oldFile, newFile);
-                            newPaths.add(newFile.getAbsolutePath());
-                        }
-                    }
-                    c.photoPaths = newPaths;
-                }
-            }
-
-            CardStorage storage = new CardStorage(this);
-            TypeManager typeManager = new TypeManager(this);
-            storage.saveCards(restoredCards);
-            if (restoredTypes != null) typeManager.saveTypes(restoredTypes);
-
-            Toast.makeText(this, "Восстановлено карточек: " + restoredCards.size(), Toast.LENGTH_LONG).show();
-        } catch (Exception e) {
-            Toast.makeText(this, "Ошибка импорта: " + e.getMessage(), Toast.LENGTH_LONG).show();
+      // 1. Распаковываем ZIP
+      while ((entry = zis.getNextEntry()) != null) {
+        if (entry.getName().equals("backup.json")) {
+          java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+          byte[] buffer = new byte[4096];
+          int len;
+          while ((len = zis.read(buffer)) > 0)
+            baos.write(buffer, 0, len);
+          fullJson = baos.toString("UTF-8");
+        } else if (entry.getName().startsWith("photos/")) {
+          File outFile = new File(tempDir, entry.getName().substring(7));
+          FileOutputStream fos = new FileOutputStream(outFile);
+          byte[] buffer = new byte[4096];
+          int len;
+          while ((len = zis.read(buffer)) > 0)
+            fos.write(buffer, 0, len);
+          fos.close();
         }
-    }
+        zis.closeEntry();
+      }
+      zis.close();
+      is.close();
 
-    private void copyFile(File src, File dst) throws IOException {
-        FileInputStream fis = new FileInputStream(src);
-        FileOutputStream fos = new FileOutputStream(dst);
-        byte[] buffer = new byte[4096];
-        int len;
-        while ((len = fis.read(buffer)) > 0) fos.write(buffer, 0, len);
-        fis.close();
-        fos.close();
-    }
+      if (fullJson == null) {
+        Toast.makeText(this, "Файл backup.json не найден в архиве", Toast.LENGTH_LONG).show();
+        return;
+      }
 
-    private void deleteDir(File dir) {
-        if (dir.isDirectory()) {
-            File[] files = dir.listFiles();
-            if (files != null) for (File f : files) deleteDir(f);
-        }
-        dir.delete();
-    }
+      // 2. Парсим JSON
+      com.google.gson.JsonObject root = com.google.gson.JsonParser.parseString(fullJson)
+          .getAsJsonObject();
+      Type cardListType = new TypeToken<List<Card>>() {
+      }.getType();
+      Type typeListType = new TypeToken<List<CardTypeConfig>>() {
+      }.getType();
 
-    private void cleanupOrphanedPhotos() {
-        CardStorage storage = new CardStorage(this);
-        List<Card> allCards = storage.loadCards();
-        Set<String> usedPaths = new HashSet<>();
-        for (Card c : allCards) if (c.photoPaths != null) usedPaths.addAll(c.photoPaths);
+      List<Card> restoredCards = gson.fromJson(root.get("cards"), cardListType);
+      List<CardTypeConfig> restoredTypes = gson.fromJson(root.get("types"), typeListType);
 
-        File dir = getFilesDir();
-        File[] files = dir.listFiles();
-        int deletedCount = 0;
-        if (files != null) {
-            for (File f : files) {
-                if (f.getName().startsWith("photo_") && !usedPaths.contains(f.getAbsolutePath())) {
-                    if (f.delete()) deletedCount++;
-                }
+      if (restoredCards == null) {
+        Toast.makeText(this, "Ошибка: карточки не найдены в бэкапе", Toast.LENGTH_LONG).show();
+        return;
+      }
+
+      // 3. Обновляем пути к фото
+      for (Card c : restoredCards) {
+        if (c.photoPaths != null) {
+          List<String> newPaths = new ArrayList<>();
+          for (String oldPath : c.photoPaths) {
+            File oldFile = new File(tempDir, new File(oldPath).getName());
+            if (oldFile.exists()) {
+              File newFile = new File(getFilesDir(), oldFile.getName());
+              copyFile(oldFile, newFile);
+              newPaths.add(newFile.getAbsolutePath());
             }
+          }
+          c.photoPaths = newPaths;
         }
-        Toast.makeText(this, "Удалено файлов: " + deletedCount, Toast.LENGTH_SHORT).show();
+      }
+
+      // 4. Добавляем типы (без дублей)
+      CardStorage storage = new CardStorage(this);
+      TypeManager typeManager = new TypeManager(this);
+      List<CardTypeConfig> currentTypes = typeManager.getTypes();
+
+      if (restoredTypes != null) {
+        for (CardTypeConfig rt : restoredTypes) {
+          boolean exists = false;
+          for (CardTypeConfig ct : currentTypes) {
+            if (ct.id.equals(rt.id)) {
+              exists = true;
+              break;
+            }
+          }
+          if (!exists)
+            currentTypes.add(rt);
+        }
+        typeManager.saveTypes(currentTypes);
+      }
+
+      // 5. Добавляем карточки (без дублей по названию, типу и дате)
+      List<Card> currentCards = storage.loadCards();
+      int addedCount = 0;
+      for (Card newCard : restoredCards) {
+        boolean isDuplicate = false;
+        for (Card existing : currentCards) {
+          if (existing.title.equals(newCard.title) && existing.typeId.equals(newCard.typeId)
+              && existing.expiryDate.equals(newCard.expiryDate)) {
+            isDuplicate = true;
+            break;
+          }
+        }
+        if (!isDuplicate) {
+          currentCards.add(newCard);
+          addedCount++;
+        }
+      }
+
+      // 6. Сохраняем
+      storage.saveCards(currentCards);
+
+      Toast.makeText(this,
+          "Добавлено карточек: " + addedCount + " (всего: " + currentCards.size() + ")",
+          Toast.LENGTH_LONG).show();
+
+    } catch (Exception e) {
+      Toast.makeText(this, "Ошибка импорта: " + e.getMessage(), Toast.LENGTH_LONG).show();
     }
+  }
+
+  private void copyFile(File src, File dst) throws IOException {
+    FileInputStream fis = new FileInputStream(src);
+    FileOutputStream fos = new FileOutputStream(dst);
+    byte[] buffer = new byte[4096];
+    int len;
+    while ((len = fis.read(buffer)) > 0)
+      fos.write(buffer, 0, len);
+    fis.close();
+    fos.close();
+  }
+
+  private void deleteDir(File dir) {
+    if (dir.isDirectory()) {
+      File[] files = dir.listFiles();
+      if (files != null)
+        for (File f : files)
+          deleteDir(f);
+    }
+    dir.delete();
+  }
+
+  private void cleanupOrphanedPhotos() {
+    CardStorage storage = new CardStorage(this);
+    List<Card> allCards = storage.loadCards();
+    Set<String> usedPaths = new HashSet<>();
+    for (Card c : allCards)
+      if (c.photoPaths != null)
+        usedPaths.addAll(c.photoPaths);
+
+    File dir = getFilesDir();
+    File[] files = dir.listFiles();
+    int deletedCount = 0;
+    if (files != null) {
+      for (File f : files) {
+        if (f.getName().startsWith("photo_") && !usedPaths.contains(f.getAbsolutePath())) {
+          if (f.delete())
+            deletedCount++;
+        }
+      }
+    }
+    Toast.makeText(this, "Удалено файлов: " + deletedCount, Toast.LENGTH_SHORT).show();
+  }
 }
