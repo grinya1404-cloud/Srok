@@ -17,14 +17,18 @@ public class TypeManager {
   private final Gson gson = new Gson();
 
   // Палитра для автоцветов
-  private static final String[] COLORS = { "#E53935", // Красный
-      "#8E24AA", // Фиолетовый
-      "#3949AB", // Индиго
-      "#00897B", // Бирюзовый
-      "#7CB342", // Лайм
-      "#F4511E", // Оранжевый
-      "#6D4C41", // Коричневый
-      "#546E7A" // Серо-синий
+  private static final String[] COLORS = { "#FF5252", // Ярко-красный
+      "#FF4081", // Розовый
+      "#E040FB", // Пурпурный
+      "#7C4DFF", // Глубокий фиолетовый
+      "#536DFE", // Индиго
+      "#448AFF", // Синий
+      "#40C4FF", // Голубой
+      "#18FFFF", // Циан
+      "#64FFDA", // Бирюзовый
+      "#69F0AE", // Зелёный
+      "#FFD740", // Янтарный
+      "#FFAB40" // Оранжевый
   };
 
   public TypeManager(Context context) {

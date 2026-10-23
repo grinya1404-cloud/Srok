@@ -24,20 +24,20 @@
             android:layout_height="match_parent"
             android:orientation="vertical"
             app:layout_behavior="@string/appbar_scrolling_view_behavior">
-
-           <TextView
+                
+            <TextView
                 android:id="@+id/tvSummary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:paddingStart="16dp"
+                android:paddingStart="50dp"
                 android:paddingEnd="16dp"
-                android:paddingTop="30dp"
+                android:paddingTop="8dp"
                 android:paddingBottom="16dp"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold"
                 tools:text="2 требуют внимания"/>
-
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/recyclerView"
                 android:layout_width="match_parent"

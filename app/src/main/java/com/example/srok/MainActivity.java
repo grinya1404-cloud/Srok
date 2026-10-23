@@ -261,6 +261,24 @@ public class MainActivity extends AppCompatActivity {
         String newTitle = data.getStringExtra("title");
         String newNote = data.getStringExtra("note");
         String newTypeId = data.getStringExtra("typeId");
+        String newTypeName = data.getStringExtra("typeName"); // <-- Получаем
+        String newTypeColor = data.getStringExtra("typeColor"); // <-- Получаем
+
+        // Проверяем, существует ли тип в базе
+        if (newTypeName != null) {
+          List<CardTypeConfig> existingTypes = typeManager.getTypes();
+          boolean typeExists = false;
+          for (CardTypeConfig t : existingTypes) {
+            if (t.id.equals(newTypeId)) {
+              typeExists = true;
+              break;
+            }
+          }
+          if (!typeExists) {
+            typeManager.saveSpecificType(newTypeId, newTypeName, newTypeColor);
+            rebuildDrawer(); // Обновляем меню
+          }
+        }
 
         for (Card c : allCards) {
           if (c.id == id) {
