@@ -86,8 +86,18 @@ public class DetailActivity extends AppCompatActivity {
     TextView tvTitle = findViewById(R.id.tvDetailTitle);
     TextView tvType = findViewById(R.id.tvDetailType);
     TextView tvNote = findViewById(R.id.tvDetailNote);
+    LinearLayout llBanner = findViewById(R.id.llBanner); // <-- Находим баннер
 
     CardTypeConfig config = typeManager.getTypeById(currentCard.typeId);
+
+    // Красим баннер в цвет типа
+    if (llBanner != null && config != null) {
+      try {
+        llBanner.setBackgroundColor(android.graphics.Color.parseColor(config.colorHex));
+      } catch (Exception e) {
+        llBanner.setBackgroundColor(android.graphics.Color.GRAY);
+      }
+    }
 
     tvTitle.setText(currentCard.title);
     tvType.setText(config.displayName);
@@ -114,6 +124,12 @@ public class DetailActivity extends AppCompatActivity {
         });
         llDetailPhotos.addView(iv);
       }
+    }
+    if (currentCard.note == null || currentCard.note.isEmpty()) {
+      tvNote.setVisibility(android.view.View.GONE);
+    } else {
+      tvNote.setVisibility(android.view.View.VISIBLE);
+      tvNote.setText(currentCard.note);
     }
   }
 

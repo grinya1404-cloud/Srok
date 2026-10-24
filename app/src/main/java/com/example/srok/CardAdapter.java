@@ -68,9 +68,8 @@ public class CardAdapter extends RecyclerView.Adapter<CardAdapter.VH> {
         stripeColor = typeColor; // Зеленый (цвет типа)
     }
 
-    // 2. ФОН КАРТОЧКИ — всегда светлый оттенок ЦВЕТА ТИПА
-    int bgColor = blendWithWhite(typeColor, 0.85f);
-
+    // 2. ФОН КАРТОЧКИ — очень светлый оттенок ЦВЕТА ТИПА
+    int bgColor = blendWithWhite(typeColor, 0.92f);
     h.binding.rowContainer.setBackgroundColor(bgColor);
     h.binding.statusStripe.setBackgroundColor(stripeColor);
 

@@ -90,16 +90,26 @@ public class MainActivity extends AppCompatActivity {
       TextView tv = new TextView(this);
       tv.setText(type.displayName);
       tv.setTextSize(16f);
-      tv.setTextColor(Color.parseColor("#212121"));
       tv.setPadding(48, 40, 48, 40);
 
-      // Обработчик нажатия на тип в меню
+      // Берем цвет из темы (AppCompat)
+      android.util.TypedValue typedValue = new android.util.TypedValue();
+      getTheme().resolveAttribute(androidx.appcompat.R.attr.colorPrimary, typedValue, true);
+      // Вместо colorPrimary лучше взять textColorPrimary, но через AppCompat
+      getTheme().resolveAttribute(android.R.attr.textColorPrimary, typedValue, true);
+
+      // Если вдруг вернулся 0 (ресурс не найден) - ставим дефолтный
+      if (typedValue.resourceId != 0) {
+        tv.setTextColor(
+            androidx.core.content.ContextCompat.getColorStateList(this, typedValue.resourceId));
+      } else {
+        tv.setTextColor(typedValue.data);
+      }
+
       tv.setOnClickListener(v -> {
         currentFilterId = type.id;
         applyFilter();
         closeDrawer();
-
-        // ПРОВЕРКА НА ПУСТОЙ ТИП
         checkEmptyType();
       });
 
