@@ -7,74 +7,87 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <LinearLayout
+    <!-- ОСНОВНОЙ КОНТЕНТ -->
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:layout_height="match_parent">
 
-        <androidx.appcompat.widget.Toolbar
-            android:id="@+id/toolbar"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            android:background="?android:attr/colorBackground"
-            app:title="Срок"
-            app:titleMarginStart="16dp"
-            app:navigationIcon="@android:drawable/ic_menu_sort_by_size">
-        <TextView
-            android:id="@+id/tvSummary"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
+
+            <!-- ТУЛБАР -->
+            <androidx.appcompat.widget.Toolbar
+                android:id="@+id/toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="?attr/actionBarSize"
+                android:background="?android:attr/colorBackground"
+                app:title="Срок"
+                app:titleMarginStart="16dp"
+                app:navigationIcon="@android:drawable/ic_menu_sort_by_size">
+
+                <TextView
+                    android:id="@+id/tvSummary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:layout_marginEnd="16dp"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    tools:text="2 требуют внимания"/>
+            </androidx.appcompat.widget.Toolbar>
+
+            <!-- ПОИСК -->
+            <EditText
+                android:id="@+id/etSearch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginBottom="8dp"
+                android:hint="Поиск..."
+                android:inputType="text"
+                android:padding="12dp"
+                android:singleLine="true"
+                android:background="@drawable/search_bg"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textColorHint="?android:attr/textColorSecondary"/>
+
+            <!-- СПИСОК -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recyclerView"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:paddingBottom="88dp"/>
+
+        </LinearLayout>
+
+        <!-- КНОПКА ДОБАВЛЕНИЯ (FAB) -->
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/fabAdd"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="end"
-            android:layout_marginEnd="16dp"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            tools:text="2 требуют внимания"/>
-        </androidx.appcompat.widget.Toolbar>
-        
-    <!--БЛОК ПОИСКА -->
-        <EditText
-            android:id="@+id/etSearch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="8dp"
-            android:hint="Поиск..."
-            android:inputType="text"
-            android:padding="12dp"
-            android:singleLine="true"
-            android:background="@drawable/search_bg"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textColorHint="?android:attr/textColorSecondary"/>
-            <!-- КОНЕЦ БЛОКА ППОИСКА-->
-        
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/recyclerView"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:clipToPadding="false"
-            android:paddingBottom="88dp"/>
+            android:layout_gravity="bottom|end"
+            android:layout_margin="24dp"
+            android:contentDescription="Добавить"
+            android:src="@android:drawable/ic_input_add"
+            app:backgroundTint="@color/brand_color"
+            app:tint="#FFFFFF"/>
 
-    </LinearLayout>
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabAdd"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="24dp"
-        android:contentDescription="Добавить"
-        android:src="@android:drawable/ic_input_add"/>
-
-<LinearLayout
-    android:layout_width="280dp"
-    android:layout_height="match_parent"
-    android:layout_gravity="start"
-    android:background="?android:attr/colorBackground"
-    android:orientation="vertical"
-    android:paddingTop="24dp">
+    <!-- БОКОВАЯ ПАНЕЛЬ -->
+    <LinearLayout
+        android:layout_width="280dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        android:background="?android:attr/colorBackground"
+        android:orientation="vertical"
+        android:paddingTop="24dp">
 
         <TextView
             android:layout_width="match_parent"
@@ -92,6 +105,7 @@
 
         <View style="@style/DrawerDivider"/>
 
+        <!-- СЮДА ДОБАВЛЯЮТСЯ ТИПЫ -->
         <LinearLayout
             android:id="@+id/llDynamicTypes"
             android:layout_width="match_parent"
