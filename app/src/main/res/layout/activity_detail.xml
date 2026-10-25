@@ -98,6 +98,27 @@
                         android:textColor="?android:attr/textColorPrimary"
                         android:layout_marginBottom="16dp"/>
 
+                    <!-- БЛОК НАПОМИНАНИЙ -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="НАПОМИНАНИЯ"
+                        android:textStyle="bold"
+                        android:textColor="?android:attr/textColorSecondary"
+                        android:textSize="12sp"
+                        android:letterSpacing="0.1"
+                        android:layout_marginBottom="4dp"/>
+
+                    <TextView
+                        android:id="@+id/tvDetailReminders"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="15sp"
+                        android:textColor="?android:attr/textColorPrimary"
+                        android:lineSpacingExtra="4dp"
+                        android:layout_marginBottom="16dp"/>
+                    <!-- КОНЕЦ БЛОКА -->
+
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"

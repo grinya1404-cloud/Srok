@@ -170,7 +170,8 @@ public class MainActivity extends AppCompatActivity {
     if (attention == 0) {
       b.tvSummary.setText("Всё ок");
     } else {
-      b.tvSummary.setText("⚠️ " + attention);
+      // b.tvSummary.setText("⚠️ " + attention);
+      b.tvSummary.setText(attention + " требуют внимания");
     }
   }
 

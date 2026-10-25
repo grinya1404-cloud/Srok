@@ -117,6 +117,19 @@ public class DetailActivity extends AppCompatActivity {
     tvNote.setText(
         currentCard.note == null || currentCard.note.isEmpty() ? "Нет заметки" : currentCard.note);
 
+    // БЛОК: Вывод напоминаний
+    TextView tvReminders = findViewById(R.id.tvDetailReminders);
+    if (currentCard.remindDays == null || currentCard.remindDays.isEmpty()) {
+      tvReminders.setText("Нет напоминаний");
+    } else {
+      StringBuilder sb = new StringBuilder();
+      for (int days : currentCard.remindDays) {
+        sb.append("• За ").append(days).append(" дн. до истечения\n");
+      }
+      tvReminders.setText(sb.toString().trim());
+    }
+
+    // ... остальной код (заметка, фото) ...
     llDetailPhotos.removeAllViews();
     if (currentCard.photoPaths != null) {
       for (String path : currentCard.photoPaths) {
