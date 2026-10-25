@@ -27,6 +27,9 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 
+import android.widget.TextView;
+import android.widget.ImageButton;
+
 public class AddCardActivity extends AppCompatActivity {
 
   private EditText etTitle, etNote;
@@ -47,6 +50,9 @@ public class AddCardActivity extends AppCompatActivity {
   private boolean isEditMode = false;
   private long editCardId = 0;
 
+  private LinearLayout llRemindersContainer;
+  private List<Integer> tempRemindDays = new ArrayList<>();
+
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
@@ -62,6 +68,10 @@ public class AddCardActivity extends AppCompatActivity {
     llPhotosContainer = findViewById(R.id.llPhotosContainer);
     Button btnPickPhoto = findViewById(R.id.btnPickPhoto);
     Button btnAddNewType = findViewById(R.id.btnAddNewType);
+    llRemindersContainer = findViewById(R.id.llRemindersContainer);
+    Button btnAddReminder = findViewById(R.id.btnAddReminder);
+
+    btnAddReminder.setOnClickListener(v -> showAddReminderDialog());
 
     // 1. Инициализация выпадающего списка (загружаем постоянные + пустые временные)
     refreshSpinner(null);
@@ -120,6 +130,13 @@ public class AddCardActivity extends AppCompatActivity {
         savedPhotoPaths = paths;
       }
       updatePhotoPreviews();
+      // Загружаем существующие напоминания
+      // (В Card.java мы добавили List<Integer> remindDays, нужно будет передать его через Intent)
+      ArrayList<Integer> savedReminders = getIntent().getIntegerArrayListExtra("remindDays");
+      if (savedReminders != null) {
+        tempRemindDays = savedReminders;
+        updateRemindersUI();
+      }
     }
 
     btnPickDate.setOnClickListener(v -> {
@@ -172,6 +189,8 @@ public class AddCardActivity extends AppCompatActivity {
       resultIntent.putExtra("date", selectedDate.toString());
       resultIntent.putExtra("note", note);
       resultIntent.putStringArrayListExtra("photoPaths", savedPhotoPaths);
+
+      resultIntent.putIntegerArrayListExtra("remindDays", new ArrayList<>(tempRemindDays));
 
       setResult(RESULT_OK, resultIntent);
       finish();
@@ -261,6 +280,90 @@ public class AddCardActivity extends AppCompatActivity {
         return true;
       });
       llPhotosContainer.addView(iv);
+    }
+  }
+
+  // Показ диалога добавления напоминания
+  private void showAddReminderDialog() {
+    LinearLayout layout = new LinearLayout(this);
+    layout.setOrientation(LinearLayout.VERTICAL);
+    layout.setPadding(50, 20, 50, 20);
+
+    final EditText input = new EditText(this);
+    input.setHint("Например: 30");
+    input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+    layout.addView(input);
+
+    final Spinner spinner = new Spinner(this);
+    String[] units = { "Дней", "Недель", "Месяцев" };
+    ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item,
+        units);
+    adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+    spinner.setAdapter(adapter);
+    layout.addView(spinner);
+
+    new AlertDialog.Builder(this).setTitle("За сколько напомнить?").setView(layout)
+        .setPositiveButton("Добавить", (dialog, which) -> {
+          String valStr = input.getText().toString().trim();
+          if (valStr.isEmpty())
+            return;
+
+          int val = Integer.parseInt(valStr);
+          int unit = spinner.getSelectedItemPosition(); // 0-дни, 1-недели, 2-месяцы
+
+          int days = val;
+          if (unit == 1)
+            days = val * 7;
+          if (unit == 2)
+            days = val * 30;
+
+          if (days > 0) {
+            tempRemindDays.add(days);
+            updateRemindersUI();
+          }
+        }).setNegativeButton("Отмена", null).show();
+  }
+
+  // Перерисовка списка напоминаний
+  private void updateRemindersUI() {
+    llRemindersContainer.removeAllViews();
+
+    // Сортируем по убыванию (30, 7, 1)
+    java.util.Collections.sort(tempRemindDays, java.util.Collections.reverseOrder());
+
+    for (int i = 0; i < tempRemindDays.size(); i++) {
+      final int days = tempRemindDays.get(i);
+      final int index = i;
+
+      LinearLayout row = new LinearLayout(this);
+      row.setOrientation(LinearLayout.HORIZONTAL);
+      row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+      row.setPadding(0, 8, 0, 8);
+
+      TextView tv = new TextView(this);
+      tv.setText("За " + days + " дн. до истечения");
+      tv.setTextSize(16f);
+      tv.setLayoutParams(
+          new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+      // Берем цвет текста из темы
+      android.util.TypedValue typedValue = new android.util.TypedValue();
+      getTheme().resolveAttribute(android.R.attr.textColorPrimary, typedValue, true);
+      // tv.setTextColor(typedValue.data);
+      // tv.setTextColor(android.graphics.Color.parseColor("#212121"));
+      ThemeUtils.applyThemeTextColor(this, tv);
+
+      ImageButton btnRemove = new ImageButton(this);
+      btnRemove.setImageResource(android.R.drawable.ic_menu_close_clear_cancel);
+      btnRemove.setBackgroundResource(0); // Убираем фон кнопки
+      btnRemove.setOnClickListener(v -> {
+        tempRemindDays.remove(index);
+        updateRemindersUI();
+      });
+
+      row.addView(tv);
+      row.addView(btnRemove);
+      llRemindersContainer.addView(row);
     }
   }
 }
