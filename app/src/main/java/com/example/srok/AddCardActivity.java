@@ -190,8 +190,9 @@ public class AddCardActivity extends AppCompatActivity {
       resultIntent.putExtra("note", note);
       resultIntent.putStringArrayListExtra("photoPaths", savedPhotoPaths);
 
+      // resultIntent.putIntegerArrayListExtra("remindDays", new ArrayList<>(tempRemindDays));
+      // resultIntent.putIntegerArrayListExtra("remindDays", new ArrayList<>(currentCard.remindDays));
       resultIntent.putIntegerArrayListExtra("remindDays", new ArrayList<>(tempRemindDays));
-
       setResult(RESULT_OK, resultIntent);
       finish();
     });

@@ -46,7 +46,12 @@ public class DetailActivity extends AppCompatActivity {
       return;
     }
 
+    // currentCard = new Card(id, title, typeId, LocalDate.parse(dateStr), note, photoPaths);
+    ArrayList<Integer> remindDays = getIntent().getIntegerArrayListExtra("remindDays");
     currentCard = new Card(id, title, typeId, LocalDate.parse(dateStr), note, photoPaths);
+    if (remindDays != null) {
+      currentCard.remindDays = remindDays;
+    }
 
     tvDetailDate = findViewById(R.id.tvDetailDate);
     llDetailPhotos = findViewById(R.id.llDetailPhotos);
@@ -82,6 +87,7 @@ public class DetailActivity extends AppCompatActivity {
       intent.putExtra("date", currentCard.expiryDate.toString());
       intent.putExtra("note", currentCard.note);
       intent.putStringArrayListExtra("photoPaths", new ArrayList<>(currentCard.photoPaths));
+      intent.putIntegerArrayListExtra("remindDays", new ArrayList<>(currentCard.remindDays));
       startActivityForResult(intent, REQUEST_EDIT_CARD);
     });
   }
@@ -154,6 +160,11 @@ public class DetailActivity extends AppCompatActivity {
       ArrayList<String> newPhotos = data.getStringArrayListExtra("photoPaths");
       if (newPhotos != null)
         currentCard.photoPaths = newPhotos;
+
+      ArrayList<Integer> newReminders = data.getIntegerArrayListExtra("remindDays");
+      if (newReminders != null)
+        currentCard.remindDays = newReminders;
+
       updateUI();
 
       // Передаём дальше, добавив имя и цвет типа
@@ -166,11 +177,12 @@ public class DetailActivity extends AppCompatActivity {
     resultIntent.putExtra("id", currentCard.id);
     resultIntent.putExtra("title", currentCard.title);
     resultIntent.putExtra("typeId", currentCard.typeId);
-    resultIntent.putExtra("typeName", typeName); // <-- Передаём имя
-    resultIntent.putExtra("typeColor", typeColor); // <-- Передаём цвет
+    resultIntent.putExtra("typeName", typeName);
+    resultIntent.putExtra("typeColor", typeColor);
     resultIntent.putExtra("date", currentCard.expiryDate.toString());
     resultIntent.putExtra("note", currentCard.note);
     resultIntent.putStringArrayListExtra("photoPaths", new ArrayList<>(currentCard.photoPaths));
+    resultIntent.putIntegerArrayListExtra("remindDays", new ArrayList<>(currentCard.remindDays)); // <-- ДОБАВИТЬ ЭТУ СТРОКУ
     resultIntent.putExtra("isDeleted", isDeleted);
     setResult(RESULT_OK, resultIntent);
     finish();
