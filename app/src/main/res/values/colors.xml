@@ -15,4 +15,7 @@
     <color name="primary">#6200EE</color>
     <color name="colorPrimary">#6200EE</color>
     <color name="ic_launcher_background">#3DDC84</color>
+    
+    <!-- НОВЫЙ ЦВЕТ ДЛЯ КНОПОК И АКЦЕНТОВ -->
+    <color name="brand_color">#2196F3</color>
 </resources>

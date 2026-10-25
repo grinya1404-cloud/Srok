@@ -25,6 +25,7 @@ public class MainActivity extends AppCompatActivity {
   private CardAdapter adapter;
   private List<Card> allCards = new ArrayList<>();
   private String currentFilterId = null; // null = показываем всё
+  private String currentSearchQuery = "";
 
   private CardStorage storage;
   private TypeManager typeManager;
@@ -56,6 +57,22 @@ public class MainActivity extends AppCompatActivity {
 
     b.recyclerView.setLayoutManager(new LinearLayoutManager(this));
     b.recyclerView.setAdapter(adapter);
+
+    b.etSearch.addTextChangedListener(new android.text.TextWatcher() {
+      @Override
+      public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+      }
+
+      @Override
+      public void onTextChanged(CharSequence s, int start, int before, int count) {
+        currentSearchQuery = s.toString().trim().toLowerCase();
+        applyFilter();
+      }
+
+      @Override
+      public void afterTextChanged(android.text.Editable s) {
+      }
+    });
 
     b.fabAdd.setOnClickListener(v -> {
       Intent intent = new Intent(MainActivity.this, AddCardActivity.class);
@@ -124,13 +141,28 @@ public class MainActivity extends AppCompatActivity {
   private void applyFilter() {
     List<Card> filtered = new ArrayList<>();
     for (Card c : allCards) {
-      if (currentFilterId == null || c.typeId.equals(currentFilterId)) {
+      // 1. Проверка на соответствие выбранному типу
+      boolean matchesType = (currentFilterId == null || c.typeId.equals(currentFilterId));
+
+      // 2. Проверка на поиск (по названию или заметке)
+      boolean matchesSearch = true;
+      if (!currentSearchQuery.isEmpty()) {
+        String title = c.title != null ? c.title.toLowerCase() : "";
+        String note = c.note != null ? c.note.toLowerCase() : "";
+        matchesSearch = title.contains(currentSearchQuery) || note.contains(currentSearchQuery);
+      }
+
+      // Если оба условия выполнены — добавляем
+      if (matchesType && matchesSearch) {
         filtered.add(c);
       }
     }
+
+    // Сортировка
     filtered.sort((a, b) -> a.expiryDate.compareTo(b.expiryDate));
     adapter.submit(filtered);
 
+    // Сводка (теперь считаем по отфильтрованным)
     int attention = 0;
     for (Card c : filtered) {
       if (StatusUtils.getStatus(c.expiryDate) != StatusUtils.Status.GREEN)

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    
+    <!-- Прозрачный фон -->
+    <solid android:color="@android:color/transparent" />
+    
+    <!-- Тонкая серая рамка -->
+    <stroke
+        android:width="1dp"
+        android:color="?android:attr/textColorSecondary" />
+    
+    <!-- Скругленные углы -->
+    <corners android:radius="8dp" />
+    
+    <!-- Внутренние отступы, чтобы текст не прилипал к рамке -->
+    <padding
+        android:bottom="12dp"
+        android:left="12dp"
+        android:right="12dp"
+        android:top="12dp" />
+</shape>

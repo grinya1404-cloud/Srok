@@ -19,21 +19,36 @@
             android:background="?android:attr/colorBackground"
             app:title="Срок"
             app:titleMarginStart="16dp"
-            app:navigationIcon="@android:drawable/ic_menu_sort_by_size"/>
+            app:navigationIcon="@android:drawable/ic_menu_sort_by_size">
         <TextView
             android:id="@+id/tvSummary"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:paddingStart="50dp"
-            android:paddingEnd="16dp"
-            android:paddingTop="8dp"
-            android:paddingBottom="16dp"
+            android:layout_gravity="end"
+            android:layout_marginEnd="16dp"
             android:textColor="?android:attr/textColorPrimary"
             android:textSize="15sp"
             android:textStyle="bold"
             tools:text="2 требуют внимания"/>
-
+        </androidx.appcompat.widget.Toolbar>
+        
+    <!--БЛОК ПОИСКА -->
+        <EditText
+            android:id="@+id/etSearch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="8dp"
+            android:hint="Поиск..."
+            android:inputType="text"
+            android:padding="12dp"
+            android:singleLine="true"
+            android:background="@drawable/search_bg"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textColorHint="?android:attr/textColorSecondary"/>
+            <!-- КОНЕЦ БЛОКА ППОИСКА-->
+        
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerView"
             android:layout_width="match_parent"

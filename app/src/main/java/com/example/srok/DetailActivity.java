@@ -17,6 +17,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Calendar;
 
+import android.widget.ImageButton;
+
 public class DetailActivity extends AppCompatActivity {
 
   private Card currentCard;
@@ -48,9 +50,11 @@ public class DetailActivity extends AppCompatActivity {
 
     tvDetailDate = findViewById(R.id.tvDetailDate);
     llDetailPhotos = findViewById(R.id.llDetailPhotos);
+    ImageButton btnEdit = findViewById(R.id.btnEdit);
+    ImageButton btnDelete = findViewById(R.id.btnDelete);
     Button btnExtend = findViewById(R.id.btnExtend);
-    Button btnDelete = findViewById(R.id.btnDelete);
-    Button btnEdit = findViewById(R.id.btnEdit);
+
+    // (Код с toolbar.setNavigationOnClickListener(...) можно удалить — его больше нет)
 
     updateUI();
 
@@ -86,7 +90,8 @@ public class DetailActivity extends AppCompatActivity {
     TextView tvTitle = findViewById(R.id.tvDetailTitle);
     TextView tvType = findViewById(R.id.tvDetailType);
     TextView tvNote = findViewById(R.id.tvDetailNote);
-    LinearLayout llBanner = findViewById(R.id.llBanner); // <-- Находим баннер
+
+    android.widget.FrameLayout llBanner = findViewById(R.id.llBanner);
 
     CardTypeConfig config = typeManager.getTypeById(currentCard.typeId);
 

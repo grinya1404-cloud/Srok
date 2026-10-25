@@ -22,34 +22,67 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <!-- БАННЕР С ЦВЕТОМ ТИПА -->
-                <LinearLayout
+                <!-- БАННЕР -->
+                <FrameLayout
                     android:id="@+id/llBanner"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="24dp"
                     android:background="#CCCCCC">
 
-                    <TextView
-                        android:id="@+id/tvDetailTitle"
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textSize="26sp"
-                        android:textStyle="bold"
-                        android:textColor="#FFFFFF"
-                        android:layout_marginBottom="4dp"/>
+                        android:orientation="vertical"
+                        android:padding="24dp">
 
-                    <TextView
-                        android:id="@+id/tvDetailType"
-                        android:layout_width="match_parent"
+                        <TextView
+                            android:id="@+id/tvDetailTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textSize="26sp"
+                            android:textStyle="bold"
+                            android:textColor="#FFFFFF"
+                            android:layout_marginBottom="4dp"/>
+
+                        <TextView
+                            android:id="@+id/tvDetailType"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:textColor="#E0E0E0" />
+                    </LinearLayout>
+
+                    <!-- Кнопки поверх баннера (справа, друг под другом) -->
+                    <LinearLayout
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        android:textColor="#E0E0E0" />
-                </LinearLayout>
+                        android:layout_gravity="end|top"
+                        android:orientation="vertical"
+                        android:padding="8dp">
 
-                <!-- ОСНОВНОЙ КОНТЕНТ -->
+                        <ImageButton
+                            android:id="@+id/btnEdit"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:src="@android:drawable/ic_menu_edit"
+                            app:tint="#FFFFFF"
+                            android:contentDescription="Редактировать"/>
+
+                        <ImageButton
+                            android:id="@+id/btnDelete"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:layout_marginTop="4dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:src="@android:drawable/ic_menu_delete"
+                            app:tint="#FFCDD2"
+                            android:contentDescription="Удалить"/>
+                    </LinearLayout>
+                </FrameLayout>
+
+                <!-- КОНТЕНТ -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -98,47 +131,16 @@
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 
-        <!-- КНОПКИ -->
-        <LinearLayout
+        <!-- Кнопка "Продлить" -->
+        <Button
+            android:id="@+id/btnExtend"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
             android:layout_marginTop="24dp"
-            android:weightSum="3">
-
-            <Button
-                android:id="@+id/btnEdit"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Ред."
-                android:textSize="13sp"
-                android:backgroundTint="#E0E0E0"
-                android:textColor="#212121"
-                android:layout_marginEnd="8dp"/>
-
-            <Button
-                android:id="@+id/btnExtend"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Продлить"
-                android:textSize="13sp"
-                android:backgroundTint="#2196F3"
-                android:textColor="#FFFFFF"
-                android:layout_marginEnd="8dp"/>
-
-            <Button
-                android:id="@+id/btnDelete"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Удалить"
-                android:textSize="13sp"
-                android:backgroundTint="#EF5350"
-                android:textColor="#FFFFFF"/>
-
-        </LinearLayout>
+            android:text="Продлить срок"
+            android:textSize="16sp"
+            android:backgroundTint="#2196F3"
+            android:textColor="#FFFFFF"/>
 
     </LinearLayout>
 </ScrollView>
