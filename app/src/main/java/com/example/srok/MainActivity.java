@@ -24,7 +24,7 @@ public class MainActivity extends AppCompatActivity {
   private ActivityMainBinding b;
   private CardAdapter adapter;
   private List<Card> allCards = new ArrayList<>();
-  private String currentFilterId = null; // null = показываем всё
+  private String currentFilterId = null;
   private String currentSearchQuery = "";
 
   private CardStorage storage;
@@ -44,6 +44,7 @@ public class MainActivity extends AppCompatActivity {
 
     b.toolbar.setNavigationOnClickListener(v -> b.drawerLayout.openDrawer(GravityCompat.START));
 
+    // ПЕРЕДАЕМ remindDays В DetailActivity
     adapter = new CardAdapter(card -> {
       Intent intent = new Intent(MainActivity.this, DetailActivity.class);
       intent.putExtra("id", card.id);
@@ -52,6 +53,13 @@ public class MainActivity extends AppCompatActivity {
       intent.putExtra("date", card.expiryDate.toString());
       intent.putExtra("note", card.note);
       intent.putStringArrayListExtra("photoPaths", new ArrayList<>(card.photoPaths));
+      // intent.putIntegerArrayListExtra("remindDays", new ArrayList<>(card.remindDays)); // <-- ДОБАВЛЕНО
+      // Безопасная передача remindDays
+      if (card.remindDays != null) {
+        intent.putIntegerArrayListExtra("remindDays", new ArrayList<>(card.remindDays));
+      } else {
+        intent.putIntegerArrayListExtra("remindDays", new ArrayList<>());
+      }
       startActivityForResult(intent, REQUEST_DETAIL_CARD);
     }, typeManager);
 
@@ -109,19 +117,8 @@ public class MainActivity extends AppCompatActivity {
       tv.setTextSize(16f);
       tv.setPadding(48, 40, 48, 40);
 
-      // Берем цвет из темы (AppCompat)
-      android.util.TypedValue typedValue = new android.util.TypedValue();
-      getTheme().resolveAttribute(androidx.appcompat.R.attr.colorPrimary, typedValue, true);
-      // Вместо colorPrimary лучше взять textColorPrimary, но через AppCompat
-      getTheme().resolveAttribute(android.R.attr.textColorPrimary, typedValue, true);
-
-      // Если вдруг вернулся 0 (ресурс не найден) - ставим дефолтный
-      if (typedValue.resourceId != 0) {
-        tv.setTextColor(
-            androidx.core.content.ContextCompat.getColorStateList(this, typedValue.resourceId));
-      } else {
-        tv.setTextColor(typedValue.data);
-      }
+      // Используем наш новый утилитный класс
+      ThemeUtils.applyThemeTextColor(this, tv);
 
       tv.setOnClickListener(v -> {
         currentFilterId = type.id;
@@ -141,28 +138,21 @@ public class MainActivity extends AppCompatActivity {
   private void applyFilter() {
     List<Card> filtered = new ArrayList<>();
     for (Card c : allCards) {
-      // 1. Проверка на соответствие выбранному типу
       boolean matchesType = (currentFilterId == null || c.typeId.equals(currentFilterId));
-
-      // 2. Проверка на поиск (по названию или заметке)
       boolean matchesSearch = true;
       if (!currentSearchQuery.isEmpty()) {
         String title = c.title != null ? c.title.toLowerCase() : "";
         String note = c.note != null ? c.note.toLowerCase() : "";
         matchesSearch = title.contains(currentSearchQuery) || note.contains(currentSearchQuery);
       }
-
-      // Если оба условия выполнены — добавляем
       if (matchesType && matchesSearch) {
         filtered.add(c);
       }
     }
 
-    // Сортировка
     filtered.sort((a, b) -> a.expiryDate.compareTo(b.expiryDate));
     adapter.submit(filtered);
 
-    // Сводка (теперь считаем по отфильтрованным)
     int attention = 0;
     for (Card c : filtered) {
       if (StatusUtils.getStatus(c.expiryDate) != StatusUtils.Status.GREEN)
@@ -176,34 +166,34 @@ public class MainActivity extends AppCompatActivity {
       b.toolbar.setTitle(cfg.displayName);
     }
 
-    b.tvSummary.setText(attention == 0 ? "Все сроки в порядке" : attention + " требуют внимания");
+    // Упрощенный текст для тулбара
+    if (attention == 0) {
+      b.tvSummary.setText("Всё ок");
+    } else {
+      b.tvSummary.setText("⚠️ " + attention);
+    }
   }
 
-  // НОВЫЙ МЕТОД: Предложение удалить пустой тип
   private void checkEmptyType() {
     if (currentFilterId == null)
       return;
-
     CardTypeConfig config = typeManager.getTypeById(currentFilterId);
     if (config.isSystem)
-      return; // Системные не удаляем
+      return;
 
-    // Считаем, сколько карточек этого типа
     int count = 0;
     for (Card c : allCards) {
-      if (c.typeId.equals(currentFilterId)) {
+      if (c.typeId.equals(currentFilterId))
         count++;
-      }
     }
 
-    // Если пусто — предлагаем удалить
     if (count == 0) {
       new AlertDialog.Builder(this).setTitle("Пустой тип")
           .setMessage(
               "В разделе \"" + config.displayName + "\" пока нет карточек. Удалить этот тип?")
           .setPositiveButton("Удалить", (dialog, which) -> {
             typeManager.deleteType(currentFilterId);
-            currentFilterId = null; // Сбрасываем фильтр
+            currentFilterId = null;
             rebuildDrawer();
             applyFilter();
           }).setNegativeButton("Оставить", null).show();
@@ -222,12 +212,7 @@ public class MainActivity extends AppCompatActivity {
   @Override
   protected void onResume() {
     super.onResume();
-    // Перезагружаем данные, если они были изменены (например, восстановлены из бэкапа)
     allCards = storage.loadCards();
-    if (allCards.isEmpty()) {
-      // Если карточек нет, загружаем демо-данные только при самом первом запуске
-      // (можно убрать эту проверку, если демо-данные больше не нужны)
-    }
     rebuildDrawer();
     applyFilter();
   }
@@ -244,8 +229,8 @@ public class MainActivity extends AppCompatActivity {
       String dateStr = data.getStringExtra("date");
       String note = data.getStringExtra("note");
       ArrayList<String> photoPaths = data.getStringArrayListExtra("photoPaths");
+      ArrayList<Integer> remindDays = data.getIntegerArrayListExtra("remindDays"); // <-- ПОЛУЧАЕМ
 
-      // ПРОВЕРКА: Если такого типа еще нет в постоянной базе — сохраняем его
       List<CardTypeConfig> existingTypes = typeManager.getTypes();
       boolean typeExists = false;
       for (CardTypeConfig t : existingTypes) {
@@ -254,18 +239,17 @@ public class MainActivity extends AppCompatActivity {
           break;
         }
       }
-
       if (!typeExists && typeName != null) {
-        // Создаем новый тип в базе
-        // typeManager.addCustomType(typeName);
         typeManager.saveSpecificType(typeId, typeName, typeColor);
-        // Внимание: addCustomType генерирует свой ID, но нам нужен именно тот ID,
-        // который пользователь выбрал. Поэтому лучше добавить метод:
-        // typeManager.addCustomTypeWithId(typeId, typeName, typeColor);
       }
 
-      allCards.add(new Card(System.currentTimeMillis(), title, typeId, LocalDate.parse(dateStr),
-          note, photoPaths));
+      Card newCard = new Card(System.currentTimeMillis(), title, typeId, LocalDate.parse(dateStr),
+          note, photoPaths);
+      if (remindDays != null) {
+        newCard.remindDays = remindDays; // <-- ПРИСВАИВАЕМ
+      }
+      allCards.add(newCard);
+
       storage.saveCards(allCards);
       rebuildDrawer();
       applyFilter();
@@ -280,7 +264,6 @@ public class MainActivity extends AppCompatActivity {
         for (int i = 0; i < allCards.size(); i++) {
           if (allCards.get(i).id == id) {
             deletedTypeId = allCards.get(i).typeId;
-            // МУСОРЩИК: Удаляем все фото этой карточки с диска
             List<String> photosToDelete = allCards.get(i).photoPaths;
             if (photosToDelete != null) {
               for (String path : photosToDelete) {
@@ -289,13 +272,11 @@ public class MainActivity extends AppCompatActivity {
                   f.delete();
               }
             }
-
             allCards.remove(i);
             break;
           }
         }
         storage.saveCards(allCards);
-        // ... проверка на пустой тип ...
       } else {
         String newDateStr = data.getStringExtra("date");
         LocalDate newDate = LocalDate.parse(newDateStr);
@@ -303,10 +284,10 @@ public class MainActivity extends AppCompatActivity {
         String newTitle = data.getStringExtra("title");
         String newNote = data.getStringExtra("note");
         String newTypeId = data.getStringExtra("typeId");
-        String newTypeName = data.getStringExtra("typeName"); // <-- Получаем
-        String newTypeColor = data.getStringExtra("typeColor"); // <-- Получаем
+        String newTypeName = data.getStringExtra("typeName");
+        String newTypeColor = data.getStringExtra("typeColor");
+        ArrayList<Integer> updatedRemindDays = data.getIntegerArrayListExtra("remindDays"); // <-- ПОЛУЧАЕМ
 
-        // Проверяем, существует ли тип в базе
         if (newTypeName != null) {
           List<CardTypeConfig> existingTypes = typeManager.getTypes();
           boolean typeExists = false;
@@ -318,7 +299,7 @@ public class MainActivity extends AppCompatActivity {
           }
           if (!typeExists) {
             typeManager.saveSpecificType(newTypeId, newTypeName, newTypeColor);
-            rebuildDrawer(); // Обновляем меню
+            rebuildDrawer();
           }
         }
 
@@ -330,6 +311,8 @@ public class MainActivity extends AppCompatActivity {
             c.expiryDate = newDate;
             if (updatedPhotoPaths != null)
               c.photoPaths = updatedPhotoPaths;
+            if (updatedRemindDays != null)
+              c.remindDays = updatedRemindDays; // <-- ПРИСВАИВАЕМ
             break;
           }
         }
