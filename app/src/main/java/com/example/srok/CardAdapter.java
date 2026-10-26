@@ -37,17 +37,7 @@ public class CardAdapter extends RecyclerView.Adapter<CardAdapter.VH> {
 
   public void updateData(List<Card> newItems) {
     items.clear();
-    for (Card c : newItems) {
-      Card clone = new Card(c.id, c.title, c.typeId, c.expiryDate, c.note,
-          new ArrayList<>(c.photoPaths));
-      // Безопасная передача remindDays
-      if (c.remindDays != null) {
-        clone.remindDays = new ArrayList<>(c.remindDays);
-      } else {
-        clone.remindDays = new ArrayList<>();
-      }
-      items.add(clone);
-    }
+    items.addAll(newItems);
     notifyDataSetChanged();
   }
 
@@ -104,7 +94,7 @@ public class CardAdapter extends RecyclerView.Adapter<CardAdapter.VH> {
     } else {
       h.binding.tvReminder.setVisibility(android.view.View.GONE);
     }
-    
+
     StatusUtils.Status status = StatusUtils.getStatus(card.expiryDate);
     int stripeColor;
 

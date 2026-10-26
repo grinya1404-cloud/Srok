@@ -181,8 +181,7 @@ public class MainActivity extends AppCompatActivity {
     });
     // adapter.submit(filtered);
     adapter.updateData(filtered);
-    adapter.notifyDataSetChanged(); // Принудительное обновление
-
+    
     int attention = 0;
     for (Card c : filtered) {
       if (StatusUtils.getStatus(c.expiryDate) != StatusUtils.Status.GREEN)
@@ -366,8 +365,6 @@ public class MainActivity extends AppCompatActivity {
         }
         storage.saveCards(allCards);
       }
-      // ПРИНУДИТЕЛЬНО ПЕРЕЗАГРУЖАЕМ ДАННЫЕ ИЗ ПАМЯТИ
-      // allCards = storage.loadCards();
       applyFilter();
     }
   }
