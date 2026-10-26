@@ -56,32 +56,45 @@
             android:text="Выбрать дату"
             android:layout_marginBottom="16dp"
             android:backgroundTint="@color/brand_color"/>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Напоминания"
-            android:textStyle="bold"
-            android:layout_marginTop="8dp"/>
-
-        <!-- КНОПКА ДОБАВЛЕНИЯ НАПОМИНАНИЯ -->
-        <Button
-            android:id="@+id/btnAddReminder"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="+ Добавить напоминание"
-            android:layout_marginBottom="8dp"
-            android:backgroundTint="@color/brand_color"/>
-
-        <!-- СПИСОК НАПОМИНАНИЙ -->
+        <!-- БЛОК НАПОМИНАНИЙ -->
         <LinearLayout
-            android:id="@+id/llRemindersContainer"
+            android:id="@+id/llRemindersBlock"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:layout_marginBottom="16dp"/>
+            android:orientation="vertical">
 
-        <TextView
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Напоминания"
+                android:textStyle="bold"
+                android:layout_marginTop="8dp"/>
+
+            <!-- ГАЛКА ВНУТРИ БЛОКА -->
+            <CheckBox
+                android:id="@+id/cbNoReminder"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Не напоминать об этой карточке"
+                android:layout_marginBottom="8dp"/>
+
+            <Button
+                android:id="@+id/btnAddReminder"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="+ Добавить напоминание"
+                android:layout_marginBottom="8dp"
+                android:backgroundTint="@color/brand_color"/>
+
+            <LinearLayout
+                android:id="@+id/llRemindersContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginBottom="16dp"/>
+        </LinearLayout>
+        
+      <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Заметка"
@@ -113,13 +126,7 @@
                 android:layout_height="match_parent"
                 android:orientation="horizontal"/>
         </HorizontalScrollView>
-<!-- ГАЛКА "НЕ НАПОМИНАТЬ" -->
-<CheckBox
-    android:id="@+id/cbNoReminder"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:text="Не напоминать об этой карточке"
-    android:layout_marginBottom="16dp"/>
+
         <Button
             android:id="@+id/btnSave"
             android:layout_width="match_parent"

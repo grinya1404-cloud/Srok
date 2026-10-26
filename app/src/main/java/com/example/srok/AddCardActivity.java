@@ -15,6 +15,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.Toast;
+import android.widget.CheckBox;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -29,7 +30,6 @@ import java.util.List;
 
 import android.widget.TextView;
 import android.widget.ImageButton;
-import android.widget.CheckBox;
 
 public class AddCardActivity extends AppCompatActivity {
 
@@ -42,8 +42,8 @@ public class AddCardActivity extends AppCompatActivity {
   private ArrayList<String> savedPhotoPaths = new ArrayList<>();
 
   private TypeManager typeManager;
-  private List<CardTypeConfig> allSpinnerTypes = new ArrayList<>(); // Все типы для выпадающего списка
-  private List<CardTypeConfig> tempTypes = new ArrayList<>(); // Только созданные в этой сессии
+  private List<CardTypeConfig> allSpinnerTypes = new ArrayList<>();
+  private List<CardTypeConfig> tempTypes = new ArrayList<>();
 
   private static final int REQUEST_IMAGE_CAPTURE = 1;
   private static final int REQUEST_IMAGE_PICK = 2;
@@ -51,8 +51,10 @@ public class AddCardActivity extends AppCompatActivity {
   private boolean isEditMode = false;
   private long editCardId = 0;
 
+  private LinearLayout llRemindersBlock;
   private LinearLayout llRemindersContainer;
   private List<Integer> tempRemindDays = new ArrayList<>();
+  private List<Integer> hiddenRemindDays = new ArrayList<>(); // <-- ТАЙНИК
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
@@ -72,12 +74,35 @@ public class AddCardActivity extends AppCompatActivity {
     llRemindersContainer = findViewById(R.id.llRemindersContainer);
     Button btnAddReminder = findViewById(R.id.btnAddReminder);
     CheckBox cbNoReminder = findViewById(R.id.cbNoReminder);
+    llRemindersBlock = findViewById(R.id.llRemindersBlock);
+
     btnAddReminder.setOnClickListener(v -> showAddReminderDialog());
 
-    // 1. Инициализация выпадающего списка (загружаем постоянные + пустые временные)
+    // ЛОГИКА ТАЙНИКА
+    cbNoReminder.setOnCheckedChangeListener((buttonView, isChecked) -> {
+      if (isChecked) {
+        // СКРЫВАЕМ: перекладываем в тайник
+        hiddenRemindDays.clear();
+        hiddenRemindDays.addAll(tempRemindDays);
+        tempRemindDays.clear();
+        updateRemindersUI();
+
+        llRemindersContainer.setVisibility(android.view.View.GONE);
+        btnAddReminder.setVisibility(android.view.View.GONE);
+      } else {
+        // ПОКАЗЫВАЕМ: возвращаем из тайника
+        tempRemindDays.clear();
+        tempRemindDays.addAll(hiddenRemindDays);
+        hiddenRemindDays.clear();
+        updateRemindersUI();
+
+        llRemindersContainer.setVisibility(android.view.View.VISIBLE);
+        btnAddReminder.setVisibility(android.view.View.VISIBLE);
+      }
+    });
+
     refreshSpinner(null);
 
-    // 2. Добавление нового типа (только в память, пока не сохраним карточку)
     btnAddNewType.setOnClickListener(v -> {
       AlertDialog.Builder builder = new AlertDialog.Builder(this);
       builder.setTitle("Новый тип");
@@ -88,11 +113,8 @@ public class AddCardActivity extends AppCompatActivity {
       builder.setPositiveButton("Добавить", (dialog, which) -> {
         String name = input.getText().toString().trim();
         if (!name.isEmpty()) {
-          // Создаем временный тип
           CardTypeConfig tempType = typeManager.createTemporaryType(name);
           tempTypes.add(tempType);
-
-          // Обновляем Spinner и сразу выбираем новый тип
           refreshSpinner(tempType.id);
         }
       });
@@ -100,17 +122,16 @@ public class AddCardActivity extends AppCompatActivity {
       builder.show();
     });
 
-    // 3. Если это режим редактирования — заполняем поля
     Intent intent = getIntent();
     if (intent != null && intent.getBooleanExtra("isEdit", false)) {
-
       isEditMode = true;
       editCardId = intent.getLongExtra("id", 0);
 
       etTitle.setText(intent.getStringExtra("title"));
       etNote.setText(intent.getStringExtra("note"));
 
-      cbNoReminder.setChecked(intent.getBooleanExtra("noReminder", false));
+      boolean isNoReminder = intent.getBooleanExtra("noReminder", false);
+      cbNoReminder.setChecked(isNoReminder);
 
       String dateStr = intent.getStringExtra("date");
       if (dateStr != null) {
@@ -120,7 +141,6 @@ public class AddCardActivity extends AppCompatActivity {
 
       String typeId = intent.getStringExtra("typeId");
       if (typeId != null) {
-        // Ищем индекс этого типа в нашем общем списке
         for (int i = 0; i < allSpinnerTypes.size(); i++) {
           if (allSpinnerTypes.get(i).id.equals(typeId)) {
             spinnerType.setSelection(i);
@@ -130,15 +150,18 @@ public class AddCardActivity extends AppCompatActivity {
       }
 
       ArrayList<String> paths = intent.getStringArrayListExtra("photoPaths");
-      if (paths != null) {
+      if (paths != null)
         savedPhotoPaths = paths;
-      }
       updatePhotoPreviews();
-      // Загружаем существующие напоминания
-      // (В Card.java мы добавили List<Integer> remindDays, нужно будет передать его через Intent)
-      ArrayList<Integer> savedReminders = getIntent().getIntegerArrayListExtra("remindDays");
+
+      ArrayList<Integer> savedReminders = intent.getIntegerArrayListExtra("remindDays");
       if (savedReminders != null) {
-        tempRemindDays = savedReminders;
+        if (isNoReminder) {
+          // Если галочка стоит, прячем их в тайник
+          hiddenRemindDays.addAll(savedReminders);
+        } else {
+          tempRemindDays = savedReminders;
+        }
         updateRemindersUI();
       }
     }
@@ -168,7 +191,6 @@ public class AddCardActivity extends AppCompatActivity {
       }).show();
     });
 
-    // 4. Сохранение карточки
     btnSave.setOnClickListener(v -> {
       String title = etTitle.getText().toString().trim();
       String note = etNote.getText().toString().trim();
@@ -179,8 +201,6 @@ public class AddCardActivity extends AppCompatActivity {
       }
 
       CardTypeConfig selectedType = allSpinnerTypes.get(spinnerType.getSelectedItemPosition());
-
-      // 1. СОЗДАЕМ INTENT (вот она, переменная resultIntent)
       Intent resultIntent = new Intent();
 
       resultIntent.putExtra("isEdit", isEditMode);
@@ -194,9 +214,10 @@ public class AddCardActivity extends AppCompatActivity {
       resultIntent.putExtra("date", selectedDate.toString());
       resultIntent.putExtra("note", note);
       resultIntent.putStringArrayListExtra("photoPaths", savedPhotoPaths);
-      resultIntent.putIntegerArrayListExtra("remindDays", new ArrayList<>(tempRemindDays));
 
-      // 2. ДОБАВЛЯЕМ ФЛАГ (строка, которая падает)
+      // СОХРАНЯЕМ В БАЗУ: если галочка стоит, берем из тайника
+      List<Integer> remindersToSave = cbNoReminder.isChecked() ? hiddenRemindDays : tempRemindDays;
+      resultIntent.putIntegerArrayListExtra("remindDays", new ArrayList<>(remindersToSave));
       resultIntent.putExtra("noReminder", cbNoReminder.isChecked());
 
       setResult(RESULT_OK, resultIntent);
@@ -204,14 +225,11 @@ public class AddCardActivity extends AppCompatActivity {
     });
   }
 
-  // Метод для пересборки Spinner (постоянные + временные типы)
+  // ... остальные методы (refreshSpinner, onActivityResult, updatePhotoPreviews) без изменений ...
+
   private void refreshSpinner(String selectId) {
     allSpinnerTypes.clear();
-
-    // 1. Загружаем постоянные типы
     allSpinnerTypes.addAll(typeManager.getTypes());
-
-    // 2. Добавляем временные
     allSpinnerTypes.addAll(tempTypes);
 
     List<String> names = new ArrayList<>();
@@ -223,7 +241,6 @@ public class AddCardActivity extends AppCompatActivity {
     adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
     spinnerType.setAdapter(adapter);
 
-    // Если нужно выбрать только что созданный тип
     if (selectId != null) {
       for (int i = 0; i < allSpinnerTypes.size(); i++) {
         if (allSpinnerTypes.get(i).id.equals(selectId)) {
@@ -276,11 +293,9 @@ public class AddCardActivity extends AppCompatActivity {
         iv.setImageBitmap(BitmapFactory.decodeFile(path));
       iv.setOnLongClickListener(v -> {
         new AlertDialog.Builder(this).setTitle("Удалить фото?").setPositiveButton("Да", (d, w) -> {
-          // МУСОРЩИК: Удаляем файл
           File fileToDelete = new File(savedPhotoPaths.get(index));
           if (fileToDelete.exists())
             fileToDelete.delete();
-
           savedPhotoPaths.remove(index);
           updatePhotoPreviews();
         }).setNegativeButton("Нет", null).show();
@@ -290,7 +305,6 @@ public class AddCardActivity extends AppCompatActivity {
     }
   }
 
-  // Показ диалога добавления напоминания
   private void showAddReminderDialog() {
     LinearLayout layout = new LinearLayout(this);
     layout.setOrientation(LinearLayout.VERTICAL);
@@ -314,16 +328,13 @@ public class AddCardActivity extends AppCompatActivity {
           String valStr = input.getText().toString().trim();
           if (valStr.isEmpty())
             return;
-
           int val = Integer.parseInt(valStr);
-          int unit = spinner.getSelectedItemPosition(); // 0-дни, 1-недели, 2-месяцы
-
+          int unit = spinner.getSelectedItemPosition();
           int days = val;
           if (unit == 1)
             days = val * 7;
           if (unit == 2)
             days = val * 30;
-
           if (days > 0) {
             tempRemindDays.add(days);
             updateRemindersUI();
@@ -331,11 +342,8 @@ public class AddCardActivity extends AppCompatActivity {
         }).setNegativeButton("Отмена", null).show();
   }
 
-  // Перерисовка списка напоминаний
   private void updateRemindersUI() {
     llRemindersContainer.removeAllViews();
-
-    // Сортируем по убыванию (30, 7, 1)
     java.util.Collections.sort(tempRemindDays, java.util.Collections.reverseOrder());
 
     for (int i = 0; i < tempRemindDays.size(); i++) {
@@ -352,17 +360,11 @@ public class AddCardActivity extends AppCompatActivity {
       tv.setTextSize(16f);
       tv.setLayoutParams(
           new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-
-      // Берем цвет текста из темы
-      android.util.TypedValue typedValue = new android.util.TypedValue();
-      getTheme().resolveAttribute(android.R.attr.textColorPrimary, typedValue, true);
-      // tv.setTextColor(typedValue.data);
-      // tv.setTextColor(android.graphics.Color.parseColor("#212121"));
       ThemeUtils.applyThemeTextColor(this, tv);
 
       ImageButton btnRemove = new ImageButton(this);
       btnRemove.setImageResource(android.R.drawable.ic_menu_close_clear_cancel);
-      btnRemove.setBackgroundResource(0); // Убираем фон кнопки
+      btnRemove.setBackgroundResource(0);
       btnRemove.setOnClickListener(v -> {
         tempRemindDays.remove(index);
         updateRemindersUI();

@@ -56,14 +56,17 @@ public class CardAdapter extends RecyclerView.Adapter<CardAdapter.VH> {
 
     h.binding.tvTitle.setText(card.title);
     h.binding.tvType.setText(config.displayName);
+
     // 1. Устанавливаем срок действия
     h.binding.tvDate.setText(StatusUtils.getHumanDate(card.expiryDate));
 
     // 2. Вычисляем ближайшее напоминание
-    if (card.remindDays != null && !card.remindDays.isEmpty()) {
+    if (card.noReminder) {
+      // Если стоит галочка "Не напоминать" — скрываем строку
+      h.binding.tvReminder.setVisibility(android.view.View.GONE);
+    } else if (card.remindDays != null && !card.remindDays.isEmpty()) {
       LocalDate today = LocalDate.now();
       LocalDate nearestFutureReminder = null;
-      int nearestDaysBefore = -1;
 
       // Проходим по всем напоминаниям и ищем самое близкое по дате (но не прошедшее)
       for (int days : card.remindDays) {
@@ -74,7 +77,6 @@ public class CardAdapter extends RecyclerView.Adapter<CardAdapter.VH> {
           // Если это первое подходящее или его дата раньше, чем у текущего "ближайшего"
           if (nearestFutureReminder == null || reminderDate.isBefore(nearestFutureReminder)) {
             nearestFutureReminder = reminderDate;
-            nearestDaysBefore = days;
           }
         }
       }

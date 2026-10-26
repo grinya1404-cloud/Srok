@@ -54,6 +54,7 @@ public class MainActivity extends AppCompatActivity {
       intent.putExtra("date", card.expiryDate.toString());
       intent.putExtra("note", card.note);
       intent.putStringArrayListExtra("photoPaths", new ArrayList<>(card.photoPaths));
+      intent.putExtra("noReminder", card.noReminder);
       // intent.putIntegerArrayListExtra("remindDays", new ArrayList<>(card.remindDays)); // <-- ДОБАВЛЕНО
       // Безопасная передача remindDays
       if (card.remindDays != null) {
@@ -139,6 +140,11 @@ public class MainActivity extends AppCompatActivity {
   // Возвращает самую раннюю дату из всех напоминаний и срока истечения
   private LocalDate getEffectiveDate(Card card) {
     LocalDate earliest = card.expiryDate;
+
+    // Если стоит галочка "Не напоминать", напоминания не учитываем
+    if (card.noReminder) {
+      return earliest;
+    }
 
     if (card.remindDays != null && !card.remindDays.isEmpty()) {
       for (int days : card.remindDays) {
