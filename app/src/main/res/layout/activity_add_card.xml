@@ -1,139 +1,151 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.coordinatorlayout.widget.CoordinatorLayout 
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <LinearLayout
+    <!-- ПРОКРУЧИВАЕМАЯ ФОРМА -->
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Название"
-            android:textStyle="bold" />
-
-        <EditText
-            android:id="@+id/etTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Например: Xiaomi 14"
-            android:inputType="text"
-            android:layout_marginBottom="16dp"/>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Тип"
-            android:textStyle="bold" />
+        android:layout_height="match_parent"
+        android:paddingBottom="80dp"> <!-- Отступ снизу, чтобы кнопка не перекрывала поля -->
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginBottom="16dp">
-            <Spinner
-                android:id="@+id/spinnerType"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-            <Button
-                android:id="@+id/btnAddNewType"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="+ Тип"
-                android:layout_marginStart="8dp"
-                android:backgroundTint="@color/brand_color"/>
-        </LinearLayout>
+            android:orientation="vertical"
+            android:padding="16dp">
 
-        <Button
-            android:id="@+id/btnPickDate"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Выбрать дату"
-            android:layout_marginBottom="16dp"
-            android:backgroundTint="@color/brand_color"/>
-        <!-- БЛОК НАПОМИНАНИЙ -->
-        <LinearLayout
-            android:id="@+id/llRemindersBlock"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
+            <!-- Название -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Напоминания"
-                android:textStyle="bold"
-                android:layout_marginTop="8dp"/>
-
-            <!-- ГАЛКА ВНУТРИ БЛОКА -->
-            <CheckBox
-                android:id="@+id/cbNoReminder"
+                android:text="Название"
+                android:textStyle="bold" />
+            <EditText
+                android:id="@+id/etTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Не напоминать об этой карточке"
-                android:layout_marginBottom="8dp"/>
+                android:hint="Например: Xiaomi 14"
+                android:inputType="text"
+                android:layout_marginBottom="16dp"/>
 
+            <!-- Тип -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Тип"
+                android:textStyle="bold" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="16dp">
+                <Spinner
+                    android:id="@+id/spinnerType"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
+                <Button
+                    android:id="@+id/btnAddNewType"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="+ Тип"
+                    android:layout_marginStart="8dp"
+                    android:backgroundTint="@color/brand_color"/>
+            </LinearLayout>
+
+            <!-- Дата -->
             <Button
-                android:id="@+id/btnAddReminder"
+                android:id="@+id/btnPickDate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="+ Добавить напоминание"
-                android:layout_marginBottom="8dp"
+                android:text="Выбрать дату"
+                android:layout_marginBottom="16dp"
                 android:backgroundTint="@color/brand_color"/>
 
+            <!-- Напоминания -->
             <LinearLayout
-                android:id="@+id/llRemindersContainer"
+                android:id="@+id/llRemindersBlock"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:layout_marginBottom="16dp"/>
-        </LinearLayout>
-        
-      <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Заметка"
-            android:textStyle="bold" />
+                android:orientation="vertical">
+                
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Напоминания"
+                    android:textStyle="bold" />
+                <CheckBox
+                    android:id="@+id/cbNoReminder"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Не напоминать об этой карточке"
+                    android:layout_marginBottom="8dp"/>
+                <Button
+                    android:id="@+id/btnAddReminder"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="+ Добавить напоминание"
+                    android:layout_marginBottom="8dp"
+                    android:backgroundTint="@color/brand_color"/>
+                <LinearLayout
+                    android:id="@+id/llRemindersContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:layout_marginBottom="16dp"/>
+            </LinearLayout>
 
-        <EditText
-            android:id="@+id/etNote"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Например: аккумулятор 6 мес"
-            android:inputType="text"
-            android:layout_marginBottom="16dp"/>
-
-        <Button
-            android:id="@+id/btnPickPhoto"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Добавить фото"
-            android:layout_marginBottom="8dp"
-            android:backgroundTint="@color/brand_color"/>
-
-        <HorizontalScrollView
-            android:layout_width="match_parent"
-            android:layout_height="120dp"
-            android:layout_marginBottom="16dp">
-            <LinearLayout
-                android:id="@+id/llPhotosContainer"
+            <!-- Заметка -->
+            <TextView
                 android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:orientation="horizontal"/>
-        </HorizontalScrollView>
+                android:layout_height="wrap_content"
+                android:text="Заметка"
+                android:textStyle="bold" />
+            <EditText
+                android:id="@+id/etNote"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Например: аккумулятор 6 мес"
+                android:inputType="text"
+                android:layout_marginBottom="16dp"/>
 
-        <Button
-            android:id="@+id/btnSave"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Сохранить"
-            android:textSize="16sp"
-            android:backgroundTint="@color/brand_color"/>
+            <!-- Фото -->
+            <Button
+                android:id="@+id/btnPickPhoto"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Добавить фото"
+                android:layout_marginBottom="8dp"
+                android:backgroundTint="@color/brand_color"/>
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="120dp"
+                android:layout_marginBottom="16dp">
+                <LinearLayout
+                    android:id="@+id/llPhotosContainer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:orientation="horizontal"/>
+            </HorizontalScrollView>
 
-    </LinearLayout>
-</ScrollView>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- ПЛАВАЮЩАЯ КНОПКА СОХРАНИТЬ -->
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+        android:id="@+id/btnSave"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="24dp"
+        android:text="Сохранить"
+        android:textColor="#FFFFFF"
+        app:backgroundTint="@color/brand_color"
+        app:icon="@android:drawable/ic_menu_save"
+        app:iconTint="#FFFFFF"/>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>
