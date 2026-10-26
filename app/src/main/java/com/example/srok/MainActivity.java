@@ -135,6 +135,22 @@ public class MainActivity extends AppCompatActivity {
     b.drawerLayout.closeDrawer(GravityCompat.START);
   }
 
+  // Возвращает самую раннюю дату из всех напоминаний и срока истечения
+  private LocalDate getEffectiveDate(Card card) {
+    LocalDate earliest = card.expiryDate;
+
+    if (card.remindDays != null && !card.remindDays.isEmpty()) {
+      for (int days : card.remindDays) {
+        LocalDate reminderDate = card.expiryDate.minusDays(days);
+        // Если дата напоминания раньше, чем текущая "самая ранняя", обновляем
+        if (reminderDate.isBefore(earliest)) {
+          earliest = reminderDate;
+        }
+      }
+    }
+    return earliest;
+  }
+
   private void applyFilter() {
     List<Card> filtered = new ArrayList<>();
     for (Card c : allCards) {
@@ -150,7 +166,13 @@ public class MainActivity extends AppCompatActivity {
       }
     }
 
-    filtered.sort((a, b) -> a.expiryDate.compareTo(b.expiryDate));
+    // filtered.sort((a, b) -> a.expiryDate.compareTo(b.expiryDate));
+    // Сортировка по ближайшему событию (напоминание или срок)
+    filtered.sort((a, b) -> {
+      LocalDate dateA = getEffectiveDate(a);
+      LocalDate dateB = getEffectiveDate(b);
+      return dateA.compareTo(dateB);
+    });
     adapter.submit(filtered);
 
     int attention = 0;

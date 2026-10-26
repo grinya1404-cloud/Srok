@@ -49,14 +49,33 @@
                 tools:text="Гарантия"/>
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvDate"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/text_primary"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            tools:text="Через 3 нед."/>
+            android:orientation="vertical"
+            android:gravity="end">
+
+            <!-- Ближайшее напоминание -->
+            <TextView
+                android:id="@+id/tvReminder"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="12sp"
+                android:textColor="#757575"
+                android:layout_marginBottom="2dp"
+                tools:text="Напомнить: 7 дн."/>
+
+            <!-- Срок действия -->
+            <TextView
+                android:id="@+id/tvDate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textColor="@color/text_primary"
+                android:textStyle="bold"
+                tools:text="Через 3 нед."/>
+
+        </LinearLayout>
 
     </LinearLayout>
 </androidx.cardview.widget.CardView>

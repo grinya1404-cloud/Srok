@@ -12,6 +12,8 @@ import com.example.srok.databinding.ItemCardBinding;
 import java.util.ArrayList;
 import java.util.List;
 
+import java.time.LocalDate;
+
 public class CardAdapter extends RecyclerView.Adapter<CardAdapter.VH> {
 
   public interface OnCardClick {
@@ -48,8 +50,33 @@ public class CardAdapter extends RecyclerView.Adapter<CardAdapter.VH> {
 
     h.binding.tvTitle.setText(card.title);
     h.binding.tvType.setText(config.displayName);
+    // 1. Устанавливаем срок действия
     h.binding.tvDate.setText(StatusUtils.getHumanDate(card.expiryDate));
 
+    // 2. Вычисляем ближайшее напоминание
+    if (card.remindDays != null && !card.remindDays.isEmpty()) {
+      // Сортируем по возрастанию, чтобы найти самое близкое к дате истечения
+      List<Integer> sortedReminders = new ArrayList<>(card.remindDays);
+      java.util.Collections.sort(sortedReminders);
+
+      int nearestReminder = sortedReminders.get(0);
+      LocalDate reminderDate = card.expiryDate.minusDays(nearestReminder);
+
+      // Если дата напоминания еще не прошла, показываем
+      if (!reminderDate.isBefore(LocalDate.now())) {
+        long daysUntil = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), reminderDate);
+        if (daysUntil == 0) {
+          h.binding.tvReminder.setText("Напомнить сегодня");
+        } else {
+          h.binding.tvReminder.setText("Напомнить через " + daysUntil + " дн.");
+        }
+        h.binding.tvReminder.setVisibility(android.view.View.VISIBLE);
+      } else {
+        h.binding.tvReminder.setVisibility(android.view.View.GONE); // Напоминание уже прошло
+      }
+    } else {
+      h.binding.tvReminder.setVisibility(android.view.View.GONE); // Нет напоминаний
+    }
     StatusUtils.Status status = StatusUtils.getStatus(card.expiryDate);
     int stripeColor;
 
