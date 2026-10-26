@@ -3,6 +3,7 @@ package com.example.srok;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Build;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -38,7 +39,12 @@ public class MainActivity extends AppCompatActivity {
     super.onCreate(savedInstanceState);
     b = ActivityMainBinding.inflate(getLayoutInflater());
     setContentView(b.getRoot());
-
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      if (checkSelfPermission(
+          android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+        requestPermissions(new String[] { android.Manifest.permission.POST_NOTIFICATIONS }, 101);
+      }
+    }
     typeManager = new TypeManager(this);
     storage = new CardStorage(this);
 
@@ -173,7 +179,9 @@ public class MainActivity extends AppCompatActivity {
       LocalDate dateB = getEffectiveDate(b);
       return dateA.compareTo(dateB);
     });
-    adapter.submit(filtered);
+    // adapter.submit(filtered);
+    adapter.updateData(filtered);
+    adapter.notifyDataSetChanged(); // Принудительное обновление
 
     int attention = 0;
     for (Card c : filtered) {
@@ -252,7 +260,7 @@ public class MainActivity extends AppCompatActivity {
       String dateStr = data.getStringExtra("date");
       String note = data.getStringExtra("note");
       ArrayList<String> photoPaths = data.getStringArrayListExtra("photoPaths");
-      ArrayList<Integer> remindDays = data.getIntegerArrayListExtra("remindDays"); // <-- ПОЛУЧАЕМ
+      ArrayList<Integer> remindDays = data.getIntegerArrayListExtra("remindDays");
 
       List<CardTypeConfig> existingTypes = typeManager.getTypes();
       boolean typeExists = false;
@@ -269,11 +277,14 @@ public class MainActivity extends AppCompatActivity {
       Card newCard = new Card(System.currentTimeMillis(), title, typeId, LocalDate.parse(dateStr),
           note, photoPaths);
       if (remindDays != null) {
-        newCard.remindDays = remindDays; // <-- ПРИСВАИВАЕМ
+        newCard.remindDays = remindDays;
       }
       allCards.add(newCard);
-
       storage.saveCards(allCards);
+
+      // Ставим будильники
+      ReminderScheduler.scheduleAll(this, newCard);
+
       rebuildDrawer();
       applyFilter();
     }
@@ -287,6 +298,11 @@ public class MainActivity extends AppCompatActivity {
         for (int i = 0; i < allCards.size(); i++) {
           if (allCards.get(i).id == id) {
             deletedTypeId = allCards.get(i).typeId;
+
+            // 1. ОТМЕНЯЕМ БУДИЛЬНИКИ (сначала, пока карточка еще в списке)
+            ReminderScheduler.cancelAll(this, allCards.get(i));
+
+            // 2. Удаляем фото
             List<String> photosToDelete = allCards.get(i).photoPaths;
             if (photosToDelete != null) {
               for (String path : photosToDelete) {
@@ -295,6 +311,8 @@ public class MainActivity extends AppCompatActivity {
                   f.delete();
               }
             }
+
+            // 3. Удаляем карточку из списка
             allCards.remove(i);
             break;
           }
@@ -309,7 +327,7 @@ public class MainActivity extends AppCompatActivity {
         String newTypeId = data.getStringExtra("typeId");
         String newTypeName = data.getStringExtra("typeName");
         String newTypeColor = data.getStringExtra("typeColor");
-        ArrayList<Integer> updatedRemindDays = data.getIntegerArrayListExtra("remindDays"); // <-- ПОЛУЧАЕМ
+        ArrayList<Integer> updatedRemindDays = data.getIntegerArrayListExtra("remindDays");
 
         if (newTypeName != null) {
           List<CardTypeConfig> existingTypes = typeManager.getTypes();
@@ -328,6 +346,10 @@ public class MainActivity extends AppCompatActivity {
 
         for (Card c : allCards) {
           if (c.id == id) {
+            // 1. ОТМЕНЯЕМ СТАРЫЕ БУДИЛЬНИКИ
+            ReminderScheduler.cancelAll(this, c);
+
+            // 2. ОБНОВЛЯЕМ ДАННЫЕ
             c.title = newTitle;
             c.note = newNote;
             c.typeId = newTypeId;
@@ -335,12 +357,17 @@ public class MainActivity extends AppCompatActivity {
             if (updatedPhotoPaths != null)
               c.photoPaths = updatedPhotoPaths;
             if (updatedRemindDays != null)
-              c.remindDays = updatedRemindDays; // <-- ПРИСВАИВАЕМ
+              c.remindDays = updatedRemindDays;
+
+            // 3. СТАВИМ НОВЫЕ БУДИЛЬНИКИ
+            ReminderScheduler.scheduleAll(this, c);
             break;
           }
         }
         storage.saveCards(allCards);
       }
+      // ПРИНУДИТЕЛЬНО ПЕРЕЗАГРУЖАЕМ ДАННЫЕ ИЗ ПАМЯТИ
+      // allCards = storage.loadCards();
       applyFilter();
     }
   }

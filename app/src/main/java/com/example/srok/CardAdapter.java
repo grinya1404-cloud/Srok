@@ -35,6 +35,22 @@ public class CardAdapter extends RecyclerView.Adapter<CardAdapter.VH> {
     notifyDataSetChanged();
   }
 
+  public void updateData(List<Card> newItems) {
+    items.clear();
+    for (Card c : newItems) {
+      Card clone = new Card(c.id, c.title, c.typeId, c.expiryDate, c.note,
+          new ArrayList<>(c.photoPaths));
+      // Безопасная передача remindDays
+      if (c.remindDays != null) {
+        clone.remindDays = new ArrayList<>(c.remindDays);
+      } else {
+        clone.remindDays = new ArrayList<>();
+      }
+      items.add(clone);
+    }
+    notifyDataSetChanged();
+  }
+
   @NonNull
   @Override
   public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -55,16 +71,26 @@ public class CardAdapter extends RecyclerView.Adapter<CardAdapter.VH> {
 
     // 2. Вычисляем ближайшее напоминание
     if (card.remindDays != null && !card.remindDays.isEmpty()) {
-      // Сортируем по возрастанию, чтобы найти самое близкое к дате истечения
-      List<Integer> sortedReminders = new ArrayList<>(card.remindDays);
-      java.util.Collections.sort(sortedReminders);
+      LocalDate today = LocalDate.now();
+      LocalDate nearestFutureReminder = null;
+      int nearestDaysBefore = -1;
 
-      int nearestReminder = sortedReminders.get(0);
-      LocalDate reminderDate = card.expiryDate.minusDays(nearestReminder);
+      // Проходим по всем напоминаниям и ищем самое близкое по дате (но не прошедшее)
+      for (int days : card.remindDays) {
+        LocalDate reminderDate = card.expiryDate.minusDays(days);
 
-      // Если дата напоминания еще не прошла, показываем
-      if (!reminderDate.isBefore(LocalDate.now())) {
-        long daysUntil = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), reminderDate);
+        // Если дата напоминания еще не наступила (или сегодня)
+        if (!reminderDate.isBefore(today)) {
+          // Если это первое подходящее или его дата раньше, чем у текущего "ближайшего"
+          if (nearestFutureReminder == null || reminderDate.isBefore(nearestFutureReminder)) {
+            nearestFutureReminder = reminderDate;
+            nearestDaysBefore = days;
+          }
+        }
+      }
+
+      if (nearestFutureReminder != null) {
+        long daysUntil = java.time.temporal.ChronoUnit.DAYS.between(today, nearestFutureReminder);
         if (daysUntil == 0) {
           h.binding.tvReminder.setText("Напомнить сегодня");
         } else {
@@ -72,11 +98,13 @@ public class CardAdapter extends RecyclerView.Adapter<CardAdapter.VH> {
         }
         h.binding.tvReminder.setVisibility(android.view.View.VISIBLE);
       } else {
-        h.binding.tvReminder.setVisibility(android.view.View.GONE); // Напоминание уже прошло
+        // Все напоминания уже в прошлом
+        h.binding.tvReminder.setVisibility(android.view.View.GONE);
       }
     } else {
-      h.binding.tvReminder.setVisibility(android.view.View.GONE); // Нет напоминаний
+      h.binding.tvReminder.setVisibility(android.view.View.GONE);
     }
+    
     StatusUtils.Status status = StatusUtils.getStatus(card.expiryDate);
     int stripeColor;
 
