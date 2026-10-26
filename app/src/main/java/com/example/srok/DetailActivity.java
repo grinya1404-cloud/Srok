@@ -40,26 +40,25 @@ public class DetailActivity extends AppCompatActivity {
     String dateStr = getIntent().getStringExtra("date");
     String note = getIntent().getStringExtra("note");
     ArrayList<String> photoPaths = getIntent().getStringArrayListExtra("photoPaths");
+    boolean noReminder = getIntent().getBooleanExtra("noReminder", false); // <-- ПОЛУЧАЕМ ФЛАГ
 
     if (title == null || dateStr == null) {
       finish();
       return;
     }
 
-    // currentCard = new Card(id, title, typeId, LocalDate.parse(dateStr), note, photoPaths);
     ArrayList<Integer> remindDays = getIntent().getIntegerArrayListExtra("remindDays");
     currentCard = new Card(id, title, typeId, LocalDate.parse(dateStr), note, photoPaths);
     if (remindDays != null) {
       currentCard.remindDays = remindDays;
     }
+    currentCard.noReminder = noReminder; // <-- ПРИСВАИВАЕМ ФЛАГ
 
     tvDetailDate = findViewById(R.id.tvDetailDate);
     llDetailPhotos = findViewById(R.id.llDetailPhotos);
     ImageButton btnEdit = findViewById(R.id.btnEdit);
     ImageButton btnDelete = findViewById(R.id.btnDelete);
     Button btnExtend = findViewById(R.id.btnExtend);
-
-    // (Код с toolbar.setNavigationOnClickListener(...) можно удалить — его больше нет)
 
     updateUI();
 
@@ -88,6 +87,7 @@ public class DetailActivity extends AppCompatActivity {
       intent.putExtra("note", currentCard.note);
       intent.putStringArrayListExtra("photoPaths", new ArrayList<>(currentCard.photoPaths));
       intent.putIntegerArrayListExtra("remindDays", new ArrayList<>(currentCard.remindDays));
+      intent.putExtra("noReminder", currentCard.noReminder); // <-- ПЕРЕДАЕМ ФЛАГ
       startActivityForResult(intent, REQUEST_EDIT_CARD);
     });
   }
@@ -101,7 +101,6 @@ public class DetailActivity extends AppCompatActivity {
 
     CardTypeConfig config = typeManager.getTypeById(currentCard.typeId);
 
-    // Красим баннер в цвет типа
     if (llBanner != null && config != null) {
       try {
         llBanner.setBackgroundColor(android.graphics.Color.parseColor(config.colorHex));
@@ -119,8 +118,10 @@ public class DetailActivity extends AppCompatActivity {
 
     // БЛОК: Вывод напоминаний
     TextView tvReminders = findViewById(R.id.tvDetailReminders);
-    if (currentCard.remindDays == null || currentCard.remindDays.isEmpty()) {
-      tvReminders.setText("Нет напоминаний");
+    if (currentCard.noReminder) {
+      tvReminders.setText("Напоминания отключены");
+    } else if (currentCard.remindDays == null || currentCard.remindDays.isEmpty()) {
+      tvReminders.setText("Напоминание в день истечения");
     } else {
       StringBuilder sb = new StringBuilder();
       for (int days : currentCard.remindDays) {
@@ -129,7 +130,6 @@ public class DetailActivity extends AppCompatActivity {
       tvReminders.setText(sb.toString().trim());
     }
 
-    // ... остальной код (заметка, фото) ...
     llDetailPhotos.removeAllViews();
     if (currentCard.photoPaths != null) {
       for (String path : currentCard.photoPaths) {
@@ -139,8 +139,7 @@ public class DetailActivity extends AppCompatActivity {
         iv.setLayoutParams(lp);
         iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
         File imgFile = new File(path);
-        if (imgFile.exists())
-          iv.setImageBitmap(BitmapFactory.decodeFile(path));
+        if (imgFile.exists()) iv.setImageBitmap(BitmapFactory.decodeFile(path));
         iv.setOnClickListener(v -> {
           Intent intent = new Intent(this, PhotoViewActivity.class);
           intent.putExtra("photoPath", path);
@@ -165,22 +164,18 @@ public class DetailActivity extends AppCompatActivity {
       currentCard.typeId = data.getStringExtra("typeId");
       currentCard.expiryDate = LocalDate.parse(data.getStringExtra("date"));
       currentCard.note = data.getStringExtra("note");
+      currentCard.noReminder = data.getBooleanExtra("noReminder", false); // <-- ПОЛУЧАЕМ ФЛАГ
 
-      // Сохраняем имя и цвет для передачи в MainActivity
       String newTypeName = data.getStringExtra("typeName");
       String newTypeColor = data.getStringExtra("typeColor");
 
       ArrayList<String> newPhotos = data.getStringArrayListExtra("photoPaths");
-      if (newPhotos != null)
-        currentCard.photoPaths = newPhotos;
+      if (newPhotos != null) currentCard.photoPaths = newPhotos;
 
       ArrayList<Integer> newReminders = data.getIntegerArrayListExtra("remindDays");
-      if (newReminders != null)
-        currentCard.remindDays = newReminders;
+      if (newReminders != null) currentCard.remindDays = newReminders;
 
       updateUI();
-
-      // Передаём дальше, добавив имя и цвет типа
       returnResultWithType(false, newTypeName, newTypeColor);
     }
   }
@@ -195,7 +190,8 @@ public class DetailActivity extends AppCompatActivity {
     resultIntent.putExtra("date", currentCard.expiryDate.toString());
     resultIntent.putExtra("note", currentCard.note);
     resultIntent.putStringArrayListExtra("photoPaths", new ArrayList<>(currentCard.photoPaths));
-    resultIntent.putIntegerArrayListExtra("remindDays", new ArrayList<>(currentCard.remindDays)); // <-- ДОБАВИТЬ ЭТУ СТРОКУ
+    resultIntent.putIntegerArrayListExtra("remindDays", new ArrayList<>(currentCard.remindDays));
+    resultIntent.putExtra("noReminder", currentCard.noReminder); // <-- ПЕРЕДАЕМ ФЛАГ
     resultIntent.putExtra("isDeleted", isDeleted);
     setResult(RESULT_OK, resultIntent);
     finish();

@@ -29,6 +29,7 @@ import java.util.List;
 
 import android.widget.TextView;
 import android.widget.ImageButton;
+import android.widget.CheckBox;
 
 public class AddCardActivity extends AppCompatActivity {
 
@@ -70,7 +71,7 @@ public class AddCardActivity extends AppCompatActivity {
     Button btnAddNewType = findViewById(R.id.btnAddNewType);
     llRemindersContainer = findViewById(R.id.llRemindersContainer);
     Button btnAddReminder = findViewById(R.id.btnAddReminder);
-
+    CheckBox cbNoReminder = findViewById(R.id.cbNoReminder);
     btnAddReminder.setOnClickListener(v -> showAddReminderDialog());
 
     // 1. Инициализация выпадающего списка (загружаем постоянные + пустые временные)
@@ -102,11 +103,14 @@ public class AddCardActivity extends AppCompatActivity {
     // 3. Если это режим редактирования — заполняем поля
     Intent intent = getIntent();
     if (intent != null && intent.getBooleanExtra("isEdit", false)) {
+
       isEditMode = true;
       editCardId = intent.getLongExtra("id", 0);
 
       etTitle.setText(intent.getStringExtra("title"));
       etNote.setText(intent.getStringExtra("note"));
+
+      cbNoReminder.setChecked(intent.getBooleanExtra("noReminder", false));
 
       String dateStr = intent.getStringExtra("date");
       if (dateStr != null) {
@@ -174,25 +178,27 @@ public class AddCardActivity extends AppCompatActivity {
         return;
       }
 
-      // Получаем выбранный тип
       CardTypeConfig selectedType = allSpinnerTypes.get(spinnerType.getSelectedItemPosition());
 
+      // 1. СОЗДАЕМ INTENT (вот она, переменная resultIntent)
       Intent resultIntent = new Intent();
+
       resultIntent.putExtra("isEdit", isEditMode);
       if (isEditMode)
         resultIntent.putExtra("id", editCardId);
 
       resultIntent.putExtra("title", title);
       resultIntent.putExtra("typeId", selectedType.id);
-      resultIntent.putExtra("typeName", selectedType.displayName); // <-- Передаем ИМЯ
-      resultIntent.putExtra("typeColor", selectedType.colorHex); // <-- Передаем ЦВЕТ
+      resultIntent.putExtra("typeName", selectedType.displayName);
+      resultIntent.putExtra("typeColor", selectedType.colorHex);
       resultIntent.putExtra("date", selectedDate.toString());
       resultIntent.putExtra("note", note);
       resultIntent.putStringArrayListExtra("photoPaths", savedPhotoPaths);
-
-      // resultIntent.putIntegerArrayListExtra("remindDays", new ArrayList<>(tempRemindDays));
-      // resultIntent.putIntegerArrayListExtra("remindDays", new ArrayList<>(currentCard.remindDays));
       resultIntent.putIntegerArrayListExtra("remindDays", new ArrayList<>(tempRemindDays));
+
+      // 2. ДОБАВЛЯЕМ ФЛАГ (строка, которая падает)
+      resultIntent.putExtra("noReminder", cbNoReminder.isChecked());
+
       setResult(RESULT_OK, resultIntent);
       finish();
     });

@@ -1,24 +1,19 @@
 package com.example.srok;
 
 import android.content.Intent;
-import android.graphics.Color;
-import android.os.Bundle;
 import android.os.Build;
+import android.os.Bundle;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
-
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.GravityCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
-
 import com.example.srok.databinding.ActivityMainBinding;
-
+import java.io.File;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.io.File;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -181,7 +176,7 @@ public class MainActivity extends AppCompatActivity {
     });
     // adapter.submit(filtered);
     adapter.updateData(filtered);
-    
+
     int attention = 0;
     for (Card c : filtered) {
       if (StatusUtils.getStatus(c.expiryDate) != StatusUtils.Status.GREEN)
@@ -251,6 +246,7 @@ public class MainActivity extends AppCompatActivity {
   protected void onActivityResult(int requestCode, int resultCode, Intent data) {
     super.onActivityResult(requestCode, resultCode, data);
 
+    // === ДОБАВЛЕНИЕ КАРТОЧКИ ===
     if (requestCode == REQUEST_ADD_CARD && resultCode == RESULT_OK && data != null) {
       String title = data.getStringExtra("title");
       String typeId = data.getStringExtra("typeId");
@@ -260,6 +256,7 @@ public class MainActivity extends AppCompatActivity {
       String note = data.getStringExtra("note");
       ArrayList<String> photoPaths = data.getStringArrayListExtra("photoPaths");
       ArrayList<Integer> remindDays = data.getIntegerArrayListExtra("remindDays");
+      boolean noReminder = data.getBooleanExtra("noReminder", false); // <-- ПОЛУЧАЕМ ФЛАГ
 
       List<CardTypeConfig> existingTypes = typeManager.getTypes();
       boolean typeExists = false;
@@ -278,16 +275,21 @@ public class MainActivity extends AppCompatActivity {
       if (remindDays != null) {
         newCard.remindDays = remindDays;
       }
+      newCard.noReminder = noReminder; // <-- ПРИСВАИВАЕМ ФЛАГ
+
       allCards.add(newCard);
       storage.saveCards(allCards);
 
-      // Ставим будильники
-      ReminderScheduler.scheduleAll(this, newCard);
+      // Ставим будильники ТОЛЬКО если не стоит галочка "Не напоминать"
+      if (!newCard.noReminder) {
+        ReminderScheduler.scheduleAll(this, newCard);
+      }
 
       rebuildDrawer();
       applyFilter();
     }
 
+    // === РЕДАКТИРОВАНИЕ ИЛИ УДАЛЕНИЕ ===
     if (requestCode == REQUEST_DETAIL_CARD && resultCode == RESULT_OK && data != null) {
       long id = data.getLongExtra("id", 0);
       boolean isDeleted = data.getBooleanExtra("isDeleted", false);
@@ -298,7 +300,7 @@ public class MainActivity extends AppCompatActivity {
           if (allCards.get(i).id == id) {
             deletedTypeId = allCards.get(i).typeId;
 
-            // 1. ОТМЕНЯЕМ БУДИЛЬНИКИ (сначала, пока карточка еще в списке)
+            // 1. ОТМЕНЯЕМ БУДИЛЬНИКИ
             ReminderScheduler.cancelAll(this, allCards.get(i));
 
             // 2. Удаляем фото
@@ -327,6 +329,7 @@ public class MainActivity extends AppCompatActivity {
         String newTypeName = data.getStringExtra("typeName");
         String newTypeColor = data.getStringExtra("typeColor");
         ArrayList<Integer> updatedRemindDays = data.getIntegerArrayListExtra("remindDays");
+        boolean updatedNoReminder = data.getBooleanExtra("noReminder", false); // <-- ПОЛУЧАЕМ ФЛАГ
 
         if (newTypeName != null) {
           List<CardTypeConfig> existingTypes = typeManager.getTypes();
@@ -357,9 +360,12 @@ public class MainActivity extends AppCompatActivity {
               c.photoPaths = updatedPhotoPaths;
             if (updatedRemindDays != null)
               c.remindDays = updatedRemindDays;
+            c.noReminder = updatedNoReminder; // <-- ПРИСВАИВАЕМ ФЛАГ
 
-            // 3. СТАВИМ НОВЫЕ БУДИЛЬНИКИ
-            ReminderScheduler.scheduleAll(this, c);
+            // 3. СТАВИМ НОВЫЕ БУДИЛЬНИКИ ТОЛЬКО ЕСЛИ НЕ ОТКЛЮЧЕНО
+            if (!c.noReminder) {
+              ReminderScheduler.scheduleAll(this, c);
+            }
             break;
           }
         }

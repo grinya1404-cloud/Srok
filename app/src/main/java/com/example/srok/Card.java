@@ -12,8 +12,9 @@ public class Card {
   public String note;
   public List<String> photoPaths;
   public String customData; // <-- Для будущих особых полей (пока null)
+  public boolean noReminder = false; // По умолчанию false (напоминать)
 
-  // НОВОЕ ПОЛЕ: список за сколько дней напоминать (например, [30, 7])
+  //список за сколько дней напоминать (например, [30, 7])
   public List<Integer> remindDays;
 
   public Card(long id, String title, String typeId, LocalDate expiryDate, String note,
