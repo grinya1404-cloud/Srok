@@ -55,63 +55,69 @@ public class EventManager {
   public static boolean isInPast(Card card) {
     LocalDate today = LocalDate.now();
 
-    // Если карточка с "Не напоминать" — она уходит в прошлое только после дня истечения
+    // Если есть отложка на будущее — карточка точно в будущем
+    if (card.postponedUntil != null && card.postponedUntil.isAfter(today)) {
+        return false;
+    }
+
     if (card.noReminder) {
-      return card.expiryDate.isBefore(today);
+        return card.expiryDate.isBefore(today);
     }
 
     List<CardEvent> events = getAllEvents(card);
+    if (events.isEmpty()) return true;
 
-    // Если событий нет вообще (не должно быть, но на всякий случай) — в прошлое
-    if (events.isEmpty())
-      return true;
-
-    // Проходим по всем событиям
     for (CardEvent e : events) {
-      // Если событие НЕ отработано и НЕ отложено
-      if (!e.isDismissed && !e.isPostponed) {
-        // Если событие ещё не наступило ИЛИ наступило сегодня -> карточка в будущем
-        if (!e.date.isBefore(today)) {
-          return false;
+        if (!e.isDismissed) { // Если событие не отработано — карточка в будущем
+            return false;
         }
-        // Если событие просрочено, но не отработано -> карточка в будущем (нужно внимание)
-        return false;
-      }
     }
-
-    // Все события либо отработаны, либо отложены -> карточка в прошлом
     return true;
-  }
+}
 
   // Возвращает "главное" событие для подписи (самое близкое/просроченное)
+  // Возвращает "главное" событие для подписи
   public static CardEvent getMainEvent(Card card) {
     LocalDate today = LocalDate.now();
+
+    // Если есть отложка и она на будущее — это главное событие
+    if (card.postponedUntil != null && card.postponedUntil.isAfter(today)) {
+      CardEvent postponedEvent = new CardEvent(card.postponedUntil, "POSTPONED", 0);
+      return postponedEvent;
+    }
+
     CardEvent mainEvent = null;
     long minDays = Long.MAX_VALUE;
 
     for (CardEvent e : getAllEvents(card)) {
-      if (e.isDismissed || e.isPostponed)
-        continue; // Пропускаем отработанные/отложенные
+      if (e.isDismissed)
+        continue; // Пропускаем отработанные
 
-      // Считаем, насколько событие близко к сегодня (может быть отрицательным, если просрочено)
       long daysDiff = ChronoUnit.DAYS.between(today, e.date);
 
-      // Если событие в будущем или просрочено — берем то, что ближе к нулю (или самое просроченное)
       if (Math.abs(daysDiff) < Math.abs(minDays)) {
         minDays = daysDiff;
         mainEvent = e;
       }
     }
-    return mainEvent; // Может быть null, если все события отработаны/отложены
+    return mainEvent;
   }
 
   // Возвращает текст для подписи на карточке
   public static String getStatusText(Card card) {
     LocalDate today = LocalDate.now();
+
+    // Если есть отложка
+    if (card.postponedUntil != null && card.postponedUntil.isAfter(today)) {
+      long daysUntil = ChronoUnit.DAYS.between(today, card.postponedUntil);
+      if (daysUntil == 1)
+        return "Напомнить завтра";
+      return "Напомнить через " + daysUntil + " дн.";
+    }
+
     CardEvent mainEvent = getMainEvent(card);
 
     if (mainEvent == null) {
-      // Все события отработаны или отложены
       if (card.noReminder) {
         return "Без напоминаний";
       }
@@ -129,7 +135,6 @@ public class EventManager {
         return "Через 1 день";
       return "Через " + daysDiff + " дн.";
     } else {
-      // Напоминание
       if (daysDiff < 0)
         return "Напоминание: " + Math.abs(daysDiff) + " дн. назад";
       if (daysDiff == 0)
@@ -139,6 +144,7 @@ public class EventManager {
       return "Напоминание через " + daysDiff + " дн.";
     }
   }
+
 
   // Отработать событие (пользователь нажал "ОК")
   public static void dismissEvent(Card card, LocalDate eventDate) {

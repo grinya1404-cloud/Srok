@@ -152,16 +152,5 @@
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 
-        <!-- Кнопка "Продлить" -->
-        <Button
-            android:id="@+id/btnExtend"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="Продлить срок"
-            android:textSize="16sp"
-            android:backgroundTint="#2196F3"
-            android:textColor="#FFFFFF"/>
-
     </LinearLayout>
 </ScrollView>

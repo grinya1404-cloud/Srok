@@ -145,9 +145,11 @@ public class MainActivity extends AppCompatActivity {
           ReminderScheduler.cancelAll(MainActivity.this, card); // Отменяем будильники для этого события
           Toast.makeText(MainActivity.this, "Событие отработано", Toast.LENGTH_SHORT).show();
         } else if (direction == ItemTouchHelper.LEFT) {
-          // Свайп влево = "На завтра" (отложить)
-          EventManager.postponeEvent(card);
-          Toast.makeText(MainActivity.this, "Отложено до завтра", Toast.LENGTH_SHORT).show();
+          // Свайп влево = "На завтра"
+          EventManager.postponeEvent(card); // Устанавливает postponedUntil = завтра
+          // Ставим будильник на завтра в 10:00 (используем ReminderScheduler)
+          ReminderScheduler.scheduleAll(MainActivity.this, card);
+          Toast.makeText(MainActivity.this, "Напомним завтра", Toast.LENGTH_SHORT).show();
         }
 
         // Сохраняем изменения в базу и обновляем список

@@ -29,12 +29,6 @@ public class CardAdapter extends RecyclerView.Adapter<CardAdapter.VH> {
     this.typeManager = typeManager;
   }
 
-  public void submit(List<Card> newItems) {
-    items.clear();
-    items.addAll(newItems);
-    notifyDataSetChanged();
-  }
-
   public void updateData(List<Card> newItems) {
     items.clear();
     items.addAll(newItems);
@@ -54,18 +48,33 @@ public class CardAdapter extends RecyclerView.Adapter<CardAdapter.VH> {
     Card card = items.get(position);
     CardTypeConfig config = typeManager.getTypeById(card.typeId);
 
-    // Обычный текст без зачеркивания
+    // 1. Название и тип
     h.binding.tvTitle.setText(card.title);
     h.binding.tvType.setText(config.displayName);
+
+    // 2. НИЖНЯЯ СТРОКА: Всегда показываем срок истечения
     h.binding.tvDate.setText(StatusUtils.getHumanDate(card.expiryDate));
 
-    // Логика напоминаний
-    if (EventManager.isInPast(card) || card.noReminder) {
+    // 3. ВЕРХНЯЯ СТРОКА: Показываем напоминание или статус отложки
+    boolean isPostponed = card.postponedUntil != null
+        && card.postponedUntil.isAfter(LocalDate.now());
+
+    if (isPostponed) {
+      // Если отложено — показываем "Напомнить завтра" в верхней строке
+      long daysUntil = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(),
+          card.postponedUntil);
+      if (daysUntil == 1) {
+        h.binding.tvReminder.setText("Напомнить завтра");
+      } else {
+        h.binding.tvReminder.setText("Напомнить через " + daysUntil + " дн.");
+      }
+      h.binding.tvReminder.setVisibility(android.view.View.VISIBLE);
+    } else if (EventManager.isInPast(card) || card.noReminder) {
       h.binding.tvReminder.setVisibility(android.view.View.GONE);
     } else {
       EventManager.CardEvent mainEvent = EventManager.getMainEvent(card);
       if (mainEvent != null && mainEvent.type.equals("REMINDER")) {
-        long daysUntil = java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.now(),
+        long daysUntil = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(),
             mainEvent.date);
         if (daysUntil == 0) {
           h.binding.tvReminder.setText("Напомнить сегодня");
@@ -80,7 +89,7 @@ public class CardAdapter extends RecyclerView.Adapter<CardAdapter.VH> {
       }
     }
 
-    // Цвета
+    // 4. Цвета
     StatusUtils.Status status = StatusUtils.getStatus(card.expiryDate);
     int stripeColor;
     int typeColor = Color.parseColor(config.colorHex);
