@@ -38,10 +38,18 @@ public class MainActivity extends AppCompatActivity {
 
   private boolean showPastMode = false; // Флаг: показываем ли мы "Прошлое"
   // private TextView navPast; // Ссылка на пункт меню "Прошлое" (добавим позже)
+  private SettingsManager settingsManager;
+  private int redDays = 7;
+  private int yellowDays = 90;
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
+
+    SettingsManager settings = new SettingsManager(this);
+    int redDays = settings.getRedDays();
+    int yellowDays = settings.getYellowDays();
+
     b = ActivityMainBinding.inflate(getLayoutInflater());
     setContentView(b.getRoot());
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -51,6 +59,7 @@ public class MainActivity extends AppCompatActivity {
       }
     }
     typeManager = new TypeManager(this);
+
     storage = new CardStorage(this);
 
     b.toolbar.setNavigationOnClickListener(v -> b.drawerLayout.openDrawer(GravityCompat.START));
@@ -286,6 +295,11 @@ public class MainActivity extends AppCompatActivity {
   private void applyFilter() {
     List<Card> filtered = new ArrayList<>();
 
+    // уже есть в onCreate
+    // SettingsManager settings = new SettingsManager(this);
+    // int redDays = settings.getRedDays();
+    // int yellowDays = settings.getYellowDays();
+
     for (Card c : allCards) {
       // 1. Фильтр по типу
       boolean matchesType = (currentFilterId == null || c.typeId.equals(currentFilterId));
@@ -320,7 +334,7 @@ public class MainActivity extends AppCompatActivity {
     int attention = 0;
     for (Card c : filtered) {
       if (!EventManager.isInPast(c)
-          && StatusUtils.getStatus(c.expiryDate) != StatusUtils.Status.GREEN) {
+          && StatusUtils.getStatus(c.expiryDate, redDays, yellowDays) != StatusUtils.Status.GREEN) {
         attention++;
       }
     }
@@ -381,6 +395,10 @@ public class MainActivity extends AppCompatActivity {
   @Override
   protected void onResume() {
     super.onResume();
+    if (settingsManager != null) {
+      redDays = settingsManager.getRedDays();
+      yellowDays = settingsManager.getYellowDays();
+    }
     allCards = storage.loadCards();
     rebuildDrawer();
     applyFilter();

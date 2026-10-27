@@ -7,10 +7,10 @@ public class StatusUtils {
 
     public enum Status { RED, YELLOW, GREEN }
 
-    public static Status getStatus(LocalDate expiry) {
+    public static Status getStatus(LocalDate expiry, int redDays, int yellowDays) {
         long days = ChronoUnit.DAYS.between(LocalDate.now(), expiry);
-        if (days <= 7) return Status.RED;
-        if (days <= 90) return Status.YELLOW;
+        if (days <= redDays) return Status.RED;
+        if (days <= yellowDays) return Status.YELLOW;
         return Status.GREEN;
     }
 

@@ -44,6 +44,11 @@ public class CardAdapter extends RecyclerView.Adapter<CardAdapter.VH> {
     Card card = items.get(position);
     CardTypeConfig config = typeManager.getTypeById(card.typeId);
 
+    // Получаем настройки светофора
+    SettingsManager settings = new SettingsManager(h.itemView.getContext());
+    int redDays = settings.getRedDays();
+    int yellowDays = settings.getYellowDays();
+
     // 1. Название и тип
     h.binding.tvTitle.setText(card.title);
     h.binding.tvType.setText(config.displayName);
@@ -85,8 +90,8 @@ public class CardAdapter extends RecyclerView.Adapter<CardAdapter.VH> {
       }
     }
 
-    // 4. Цвета
-    StatusUtils.Status status = StatusUtils.getStatus(card.expiryDate);
+    // 4. Цвета (с учетом настроек)
+    StatusUtils.Status status = StatusUtils.getStatus(card.expiryDate, redDays, yellowDays);
     int stripeColor;
     int typeColor = Color.parseColor(config.colorHex);
 

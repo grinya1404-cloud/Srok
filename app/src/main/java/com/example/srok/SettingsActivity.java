@@ -31,6 +31,7 @@ import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
+import android.widget.EditText;
 
 public class SettingsActivity extends AppCompatActivity {
 
@@ -43,6 +44,33 @@ public class SettingsActivity extends AppCompatActivity {
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
     setContentView(R.layout.activity_settings);
+
+    SettingsManager settings = new SettingsManager(this);
+    EditText etRed = findViewById(R.id.etRedDays);
+    EditText etYellow = findViewById(R.id.etYellowDays);
+
+    etRed.setText(String.valueOf(settings.getRedDays()));
+    etYellow.setText(String.valueOf(settings.getYellowDays()));
+
+    // Сохраняем при изменении (или по кнопке)
+    Button btnSave = findViewById(R.id.btnSaveSettings);
+    btnSave.setOnClickListener(v -> {
+      try {
+        int red = Integer.parseInt(etRed.getText().toString());
+        int yellow = Integer.parseInt(etYellow.getText().toString());
+
+        if (red > 0 && yellow > 0) {
+          settings.setRedDays(red);
+          settings.setYellowDays(yellow);
+          Toast.makeText(this, "Настройки сохранены", Toast.LENGTH_SHORT).show();
+          finish(); // Закрываем экран и возвращаемся на главный
+        } else {
+          Toast.makeText(this, "Введите числа больше 0", Toast.LENGTH_SHORT).show();
+        }
+      } catch (NumberFormatException e) {
+        Toast.makeText(this, "Введите корректные числа", Toast.LENGTH_SHORT).show();
+      }
+    });
 
     gson = new GsonBuilder().registerTypeAdapter(LocalDate.class, new TypeAdapter<LocalDate>() {
       @Override
