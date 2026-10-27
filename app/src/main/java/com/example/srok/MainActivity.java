@@ -65,13 +65,23 @@ public class MainActivity extends AppCompatActivity {
       intent.putExtra("note", card.note);
       intent.putStringArrayListExtra("photoPaths", new ArrayList<>(card.photoPaths));
       intent.putExtra("noReminder", card.noReminder);
-      // intent.putIntegerArrayListExtra("remindDays", new ArrayList<>(card.remindDays)); // <-- ДОБАВЛЕНО
-      // Безопасная передача remindDays
+
+      // Безопасная передача dismissedEvents
+      ArrayList<String> dismissedStrings = new ArrayList<>();
+      if (card.dismissedEvents != null) {
+        for (LocalDate d : card.dismissedEvents) {
+          dismissedStrings.add(d.toString());
+        }
+      }
+      intent.putStringArrayListExtra("dismissedEvents", dismissedStrings);
+
+      // Передача remindDays
       if (card.remindDays != null) {
         intent.putIntegerArrayListExtra("remindDays", new ArrayList<>(card.remindDays));
       } else {
         intent.putIntegerArrayListExtra("remindDays", new ArrayList<>());
       }
+
       startActivityForResult(intent, REQUEST_DETAIL_CARD);
     }, typeManager);
 
@@ -449,7 +459,10 @@ public class MainActivity extends AppCompatActivity {
         String newTypeName = data.getStringExtra("typeName");
         String newTypeColor = data.getStringExtra("typeColor");
         ArrayList<Integer> updatedRemindDays = data.getIntegerArrayListExtra("remindDays");
-        boolean updatedNoReminder = data.getBooleanExtra("noReminder", false); // <-- ПОЛУЧАЕМ ФЛАГ
+        boolean updatedNoReminder = data.getBooleanExtra("noReminder", false);
+
+        // ПОЛУЧАЕМ ОТРАБОТАННЫЕ СОБЫТИЯ
+        ArrayList<String> updatedDismissed = data.getStringArrayListExtra("dismissedEvents");
 
         if (newTypeName != null) {
           List<CardTypeConfig> existingTypes = typeManager.getTypes();
@@ -480,7 +493,15 @@ public class MainActivity extends AppCompatActivity {
               c.photoPaths = updatedPhotoPaths;
             if (updatedRemindDays != null)
               c.remindDays = updatedRemindDays;
-            c.noReminder = updatedNoReminder; // <-- ПРИСВАИВАЕМ ФЛАГ
+            c.noReminder = updatedNoReminder;
+
+            // ПРИСВАИВАЕМ ОТРАБОТАННЫЕ СОБЫТИЯ
+            if (updatedDismissed != null) {
+              c.dismissedEvents.clear();
+              for (String s : updatedDismissed) {
+                c.dismissedEvents.add(LocalDate.parse(s));
+              }
+            }
 
             // 3. СТАВИМ НОВЫЕ БУДИЛЬНИКИ ТОЛЬКО ЕСЛИ НЕ ОТКЛЮЧЕНО
             if (!c.noReminder) {

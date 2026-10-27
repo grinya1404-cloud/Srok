@@ -40,6 +40,7 @@ public class AddCardActivity extends AppCompatActivity {
 
   private LocalDate selectedDate = null;
   private ArrayList<String> savedPhotoPaths = new ArrayList<>();
+  private ArrayList<String> dismissedEvents = new ArrayList<>(); // <-- ДЛЯ ОТРАБОТАННЫХ СОБЫТИЙ
 
   private TypeManager typeManager;
   private List<CardTypeConfig> allSpinnerTypes = new ArrayList<>();
@@ -54,7 +55,7 @@ public class AddCardActivity extends AppCompatActivity {
   private LinearLayout llRemindersBlock;
   private LinearLayout llRemindersContainer;
   private List<Integer> tempRemindDays = new ArrayList<>();
-  private List<Integer> hiddenRemindDays = new ArrayList<>(); // <-- ТАЙНИК
+  private List<Integer> hiddenRemindDays = new ArrayList<>();
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
@@ -78,24 +79,19 @@ public class AddCardActivity extends AppCompatActivity {
 
     btnAddReminder.setOnClickListener(v -> showAddReminderDialog());
 
-    // ЛОГИКА ТАЙНИКА
     cbNoReminder.setOnCheckedChangeListener((buttonView, isChecked) -> {
       if (isChecked) {
-        // СКРЫВАЕМ: перекладываем в тайник
         hiddenRemindDays.clear();
         hiddenRemindDays.addAll(tempRemindDays);
         tempRemindDays.clear();
         updateRemindersUI();
-
         llRemindersContainer.setVisibility(android.view.View.GONE);
         btnAddReminder.setVisibility(android.view.View.GONE);
       } else {
-        // ПОКАЗЫВАЕМ: возвращаем из тайника
         tempRemindDays.clear();
         tempRemindDays.addAll(hiddenRemindDays);
         hiddenRemindDays.clear();
         updateRemindersUI();
-
         llRemindersContainer.setVisibility(android.view.View.VISIBLE);
         btnAddReminder.setVisibility(android.view.View.VISIBLE);
       }
@@ -154,10 +150,15 @@ public class AddCardActivity extends AppCompatActivity {
         savedPhotoPaths = paths;
       updatePhotoPreviews();
 
+      // ПОЛУЧАЕМ ОТРАБОТАННЫЕ СОБЫТИЯ
+      ArrayList<String> dismissed = intent.getStringArrayListExtra("dismissedEvents");
+      if (dismissed != null) {
+        dismissedEvents = dismissed;
+      }
+
       ArrayList<Integer> savedReminders = intent.getIntegerArrayListExtra("remindDays");
       if (savedReminders != null) {
         if (isNoReminder) {
-          // Если галочка стоит, прячем их в тайник
           hiddenRemindDays.addAll(savedReminders);
         } else {
           tempRemindDays = savedReminders;
@@ -215,17 +216,17 @@ public class AddCardActivity extends AppCompatActivity {
       resultIntent.putExtra("note", note);
       resultIntent.putStringArrayListExtra("photoPaths", savedPhotoPaths);
 
-      // СОХРАНЯЕМ В БАЗУ: если галочка стоит, берем из тайника
       List<Integer> remindersToSave = cbNoReminder.isChecked() ? hiddenRemindDays : tempRemindDays;
       resultIntent.putIntegerArrayListExtra("remindDays", new ArrayList<>(remindersToSave));
       resultIntent.putExtra("noReminder", cbNoReminder.isChecked());
+
+      // ПЕРЕДАЕМ ОТРАБОТАННЫЕ СОБЫТИЯ ОБРАТНО
+      resultIntent.putStringArrayListExtra("dismissedEvents", dismissedEvents);
 
       setResult(RESULT_OK, resultIntent);
       finish();
     });
   }
-
-  // ... остальные методы (refreshSpinner, onActivityResult, updatePhotoPreviews) без изменений ...
 
   private void refreshSpinner(String selectId) {
     allSpinnerTypes.clear();
@@ -350,6 +351,18 @@ public class AddCardActivity extends AppCompatActivity {
       final int days = tempRemindDays.get(i);
       final int index = i;
 
+      // Проверяем, отработано ли это напоминание
+      LocalDate reminderDate = selectedDate != null ? selectedDate.minusDays(days) : null;
+      boolean isDismissed = false;
+      if (reminderDate != null && dismissedEvents != null) {
+        for (String s : dismissedEvents) {
+          if (LocalDate.parse(s).equals(reminderDate)) {
+            isDismissed = true;
+            break;
+          }
+        }
+      }
+
       LinearLayout row = new LinearLayout(this);
       row.setOrientation(LinearLayout.HORIZONTAL);
       row.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -360,7 +373,14 @@ public class AddCardActivity extends AppCompatActivity {
       tv.setTextSize(16f);
       tv.setLayoutParams(
           new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-      ThemeUtils.applyThemeTextColor(this, tv);
+
+      if (isDismissed) {
+        // Зачеркиваем и делаем серым
+        tv.setPaintFlags(tv.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
+        tv.setTextColor(android.graphics.Color.parseColor("#9E9E9E"));
+      } else {
+        ThemeUtils.applyThemeTextColor(this, tv);
+      }
 
       ImageButton btnRemove = new ImageButton(this);
       btnRemove.setImageResource(android.R.drawable.ic_menu_close_clear_cancel);

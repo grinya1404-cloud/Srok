@@ -8,6 +8,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.TypeAdapter;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.JsonWriter;
 
 import java.io.IOException;
@@ -24,43 +25,45 @@ public class CardStorage {
 
     public CardStorage(Context context) {
         prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-        
-        // Создаем Gson с адаптером для LocalDate
+
         gson = new GsonBuilder()
                 .registerTypeAdapter(LocalDate.class, new TypeAdapter<LocalDate>() {
                     @Override
                     public void write(JsonWriter out, LocalDate value) throws IOException {
-                        if (value == null) {
-                            out.nullValue();
-                        } else {
-                            out.value(value.toString()); // Сохраняем как "2026-10-22"
-                        }
+                        if (value == null) out.nullValue();
+                        else out.value(value.toString());
                     }
-
                     @Override
                     public LocalDate read(JsonReader in) throws IOException {
-                        if (in.peek() == com.google.gson.stream.JsonToken.NULL) {
+                        if (in.peek() == JsonToken.NULL) {
                             in.nextNull();
                             return null;
                         }
-                        String dateStr = in.nextString();
-                        return LocalDate.parse(dateStr); // Читаем обратно
+                        return LocalDate.parse(in.nextString());
                     }
                 })
                 .create();
     }
 
-    // Сохранить список
     public void saveCards(List<Card> cards) {
         String json = gson.toJson(cards);
-        prefs.edit().putString(KEY_CARDS, json).apply();
+        prefs.edit().putString(KEY_CARDS, json).apply(); // или commit()
     }
 
-    // Загрузить список
     public List<Card> loadCards() {
         String json = prefs.getString(KEY_CARDS, null);
         if (json == null) return new ArrayList<>();
         Type type = new TypeToken<List<Card>>(){}.getType();
-        return gson.fromJson(json, type);
+        List<Card> cards = gson.fromJson(json, type);
+        
+        // Безопасная проверка: если dismissedEvents == null, создаем пустой список
+        if (cards != null) {
+            for (Card c : cards) {
+                if (c.dismissedEvents == null) c.dismissedEvents = new ArrayList<>();
+                if (c.remindDays == null) c.remindDays = new ArrayList<>();
+                if (c.photoPaths == null) c.photoPaths = new ArrayList<>();
+            }
+        }
+        return cards != null ? cards : new ArrayList<>();
     }
 }
