@@ -115,16 +115,24 @@ public class MainActivity extends AppCompatActivity {
 
         // === ЕСЛИ МЫ В РЕЖИМЕ "ПРОШЛОЕ" ===
         if (showPastMode) {
-          // Свайп в любую сторону = вернуть карточку в работу
-          if (card.dismissedEvents != null)
+          // В любом случае сбрасываем отработанные события
+          if (card.dismissedEvents != null) {
             card.dismissedEvents.clear();
-          card.postponedUntil = null;
+          }
 
-          // Переставляем будильники заново
-          ReminderScheduler.scheduleAll(MainActivity.this, card);
-
-          Toast.makeText(MainActivity.this, "Карточка возвращена в работу", Toast.LENGTH_SHORT)
-              .show();
+          if (direction == ItemTouchHelper.RIGHT) {
+            // Свайп вправо = "Вернуть из архива" (без отложки)
+            card.postponedUntil = null;
+            ReminderScheduler.scheduleAll(MainActivity.this, card);
+            Toast.makeText(MainActivity.this, "Карточка возвращена в работу", Toast.LENGTH_SHORT)
+                .show();
+          } else if (direction == ItemTouchHelper.LEFT) {
+            // Свайп влево = "Вернуть + Напомнить завтра"
+            EventManager.postponeEvent(card); // Ставит postponedUntil = завтра
+            ReminderScheduler.scheduleAll(MainActivity.this, card);
+            Toast.makeText(MainActivity.this, "Возвращено. Напомним завтра", Toast.LENGTH_SHORT)
+                .show();
+          }
 
           storage.saveCards(allCards);
           applyFilter();
@@ -166,22 +174,26 @@ public class MainActivity extends AppCompatActivity {
         android.graphics.Paint p = new android.graphics.Paint();
 
         if (dX > 0) {
-          // Свайп вправо (ОК) - зеленый фон
+          // Свайп вправо - зеленый фон
           p.setColor(android.graphics.Color.parseColor("#43A047"));
           c.drawRect((float) itemView.getLeft(), (float) itemView.getTop(), dX,
               (float) itemView.getBottom(), p);
           p.setColor(android.graphics.Color.WHITE);
-          p.setTextSize(60);
-          c.drawText("ОК", itemView.getLeft() + 50,
+          p.setTextSize(50);
+          // Если архив — "Вернуть", иначе "ОК"
+          String text = showPastMode ? "Вернуть" : "ОК";
+          c.drawText(text, itemView.getLeft() + 50,
               itemView.getTop() + itemView.getHeight() / 2f + 20, p);
         } else {
-          // Свайп влево (На завтра) - синий фон
+          // Свайп влево - синий фон
           p.setColor(android.graphics.Color.parseColor("#2196F3"));
           c.drawRect((float) itemView.getRight() + dX, (float) itemView.getTop(),
               (float) itemView.getRight(), (float) itemView.getBottom(), p);
           p.setColor(android.graphics.Color.WHITE);
-          p.setTextSize(60);
-          c.drawText("Завтра", itemView.getRight() - 250,
+          p.setTextSize(50);
+          // Если архив — "Завтра", иначе тоже "Завтра"
+          String text = "Завтра";
+          c.drawText(text, itemView.getRight() - 250,
               itemView.getTop() + itemView.getHeight() / 2f + 20, p);
         }
 
