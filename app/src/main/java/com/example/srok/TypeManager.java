@@ -42,7 +42,8 @@ public class TypeManager {
       List<CardTypeConfig> defaultTypes = new ArrayList<>();
       defaultTypes.add(new CardTypeConfig("warranty", "Гарантии", "#F9A825", true));
       defaultTypes.add(new CardTypeConfig("document", "Документы", "#43A047", true));
-      defaultTypes.add(new CardTypeConfig("insurance", "Страховки", "#E53935", true));
+      // defaultTypes.add(new CardTypeConfig("insurance", "Страховки", "#E53935", true));
+      defaultTypes.add(new CardTypeConfig("credit", "Кредиты", "#E53935", true));
       saveTypes(defaultTypes);
       return defaultTypes;
     }

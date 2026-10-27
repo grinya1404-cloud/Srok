@@ -15,6 +15,13 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.ItemTouchHelper;
+import androidx.recyclerview.widget.RecyclerView;
+import android.graphics.Canvas;
+import android.view.View;
+import android.widget.Toast;
+
 public class MainActivity extends AppCompatActivity {
 
   private ActivityMainBinding b;
@@ -28,6 +35,9 @@ public class MainActivity extends AppCompatActivity {
 
   private static final int REQUEST_ADD_CARD = 100;
   private static final int REQUEST_DETAIL_CARD = 200;
+
+  private boolean showPastMode = false; // Флаг: показываем ли мы "Прошлое"
+  private TextView navPast; // Ссылка на пункт меню "Прошлое" (добавим позже)
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
@@ -67,6 +77,108 @@ public class MainActivity extends AppCompatActivity {
 
     b.recyclerView.setLayoutManager(new LinearLayoutManager(this));
     b.recyclerView.setAdapter(adapter);
+
+    b.swipeRefresh.setOnRefreshListener(() -> {
+      showPastMode = !showPastMode; // Переключаем режим
+      applyFilter();
+      b.swipeRefresh.setRefreshing(false); // Убираем индикатор загрузки
+    });
+
+    ItemTouchHelper.SimpleCallback swipeCallback = new ItemTouchHelper.SimpleCallback(0,
+        ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT) {
+
+      @Override
+      public boolean onMove(@NonNull RecyclerView recyclerView,
+          @NonNull RecyclerView.ViewHolder viewHolder, @NonNull RecyclerView.ViewHolder target) {
+        return false;
+      }
+
+      @Override
+      public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+        int position = viewHolder.getAdapterPosition();
+        if (position == RecyclerView.NO_POSITION)
+          return;
+
+        Card card = adapter.getCardAt(position);
+        if (card == null)
+          return;
+
+        // === ЕСЛИ МЫ В РЕЖИМЕ "ПРОШЛОЕ" ===
+        if (showPastMode) {
+          // Свайп в любую сторону = вернуть карточку в работу
+          if (card.dismissedEvents != null)
+            card.dismissedEvents.clear();
+          card.postponedUntil = null;
+
+          // Переставляем будильники заново
+          ReminderScheduler.scheduleAll(MainActivity.this, card);
+
+          Toast.makeText(MainActivity.this, "Карточка возвращена в работу", Toast.LENGTH_SHORT)
+              .show();
+
+          storage.saveCards(allCards);
+          applyFilter();
+          return; // Выходим, чтобы не выполнять логику "Будущего"
+        }
+
+        // === ЕСЛИ МЫ В РЕЖИМЕ "БУДУЩЕЕ" ===
+        EventManager.CardEvent mainEvent = EventManager.getMainEvent(card);
+        if (mainEvent == null) {
+          // Если событий нет, просто возвращаем карточку на место
+          adapter.notifyItemChanged(position);
+          return;
+        }
+
+        if (direction == ItemTouchHelper.RIGHT) {
+          // Свайп вправо = "ОК" (отработать)
+          EventManager.dismissEvent(card, mainEvent.date);
+          ReminderScheduler.cancelAll(MainActivity.this, card); // Отменяем будильники для этого события
+          Toast.makeText(MainActivity.this, "Событие отработано", Toast.LENGTH_SHORT).show();
+        } else if (direction == ItemTouchHelper.LEFT) {
+          // Свайп влево = "На завтра" (отложить)
+          EventManager.postponeEvent(card);
+          Toast.makeText(MainActivity.this, "Отложено до завтра", Toast.LENGTH_SHORT).show();
+        }
+
+        // Сохраняем изменения в базу и обновляем список
+        storage.saveCards(allCards);
+        applyFilter();
+        adapter.notifyItemChanged(position);
+      }
+
+      @Override
+      public void onChildDraw(@NonNull Canvas c, @NonNull RecyclerView recyclerView,
+          @NonNull RecyclerView.ViewHolder viewHolder, float dX, float dY, int actionState,
+          boolean isCurrentlyActive) {
+        View itemView = viewHolder.itemView;
+        android.graphics.Paint p = new android.graphics.Paint();
+
+        if (dX > 0) {
+          // Свайп вправо (ОК) - зеленый фон
+          p.setColor(android.graphics.Color.parseColor("#43A047"));
+          c.drawRect((float) itemView.getLeft(), (float) itemView.getTop(), dX,
+              (float) itemView.getBottom(), p);
+          p.setColor(android.graphics.Color.WHITE);
+          p.setTextSize(60);
+          c.drawText("ОК", itemView.getLeft() + 50,
+              itemView.getTop() + itemView.getHeight() / 2f + 20, p);
+        } else {
+          // Свайп влево (На завтра) - синий фон
+          p.setColor(android.graphics.Color.parseColor("#2196F3"));
+          c.drawRect((float) itemView.getRight() + dX, (float) itemView.getTop(),
+              (float) itemView.getRight(), (float) itemView.getBottom(), p);
+          p.setColor(android.graphics.Color.WHITE);
+          p.setTextSize(60);
+          c.drawText("Завтра", itemView.getRight() - 250,
+              itemView.getTop() + itemView.getHeight() / 2f + 20, p);
+        }
+
+        super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive);
+      }
+    };
+
+    ItemTouchHelper itemTouchHelper = new ItemTouchHelper(swipeCallback);
+    itemTouchHelper.attachToRecyclerView(b.recyclerView);
 
     b.etSearch.addTextChangedListener(new android.text.TextWatcher() {
       @Override
@@ -139,68 +251,70 @@ public class MainActivity extends AppCompatActivity {
 
   // Возвращает самую раннюю дату из всех напоминаний и срока истечения
   private LocalDate getEffectiveDate(Card card) {
-    LocalDate earliest = card.expiryDate;
-
-    // Если стоит галочка "Не напоминать", напоминания не учитываем
-    if (card.noReminder) {
-      return earliest;
+    EventManager.CardEvent mainEvent = EventManager.getMainEvent(card);
+    if (mainEvent != null) {
+      return mainEvent.date;
     }
-
-    if (card.remindDays != null && !card.remindDays.isEmpty()) {
-      for (int days : card.remindDays) {
-        LocalDate reminderDate = card.expiryDate.minusDays(days);
-        // Если дата напоминания раньше, чем текущая "самая ранняя", обновляем
-        if (reminderDate.isBefore(earliest)) {
-          earliest = reminderDate;
-        }
-      }
-    }
-    return earliest;
+    // Если все события отработаны, сортируем по дате истечения
+    return card.expiryDate;
   }
 
   private void applyFilter() {
     List<Card> filtered = new ArrayList<>();
+
     for (Card c : allCards) {
+      // 1. Фильтр по типу
       boolean matchesType = (currentFilterId == null || c.typeId.equals(currentFilterId));
+
+      // 2. Фильтр по поиску
       boolean matchesSearch = true;
       if (!currentSearchQuery.isEmpty()) {
         String title = c.title != null ? c.title.toLowerCase() : "";
         String note = c.note != null ? c.note.toLowerCase() : "";
         matchesSearch = title.contains(currentSearchQuery) || note.contains(currentSearchQuery);
       }
-      if (matchesType && matchesSearch) {
+
+      // 3. ФИЛЬТР "БУДУЩЕЕ / ПРОШЛОЕ"
+      boolean isPast = EventManager.isInPast(c);
+      boolean matchesMode = (showPastMode == isPast); // Если showPastMode = true, показываем только isPast = true
+
+      if (matchesType && matchesSearch && matchesMode) {
         filtered.add(c);
       }
     }
 
-    // filtered.sort((a, b) -> a.expiryDate.compareTo(b.expiryDate));
-    // Сортировка по ближайшему событию (напоминание или срок)
+    // Сортировка
     filtered.sort((a, b) -> {
       LocalDate dateA = getEffectiveDate(a);
       LocalDate dateB = getEffectiveDate(b);
       return dateA.compareTo(dateB);
     });
-    // adapter.submit(filtered);
+
     adapter.updateData(filtered);
 
+    // Сводка (считаем только активные)
     int attention = 0;
     for (Card c : filtered) {
-      if (StatusUtils.getStatus(c.expiryDate) != StatusUtils.Status.GREEN)
+      if (!EventManager.isInPast(c)
+          && StatusUtils.getStatus(c.expiryDate) != StatusUtils.Status.GREEN) {
         attention++;
+      }
     }
 
+    // Заголовок
     if (currentFilterId == null) {
-      b.toolbar.setTitle("Срок");
+      b.toolbar.setTitle(showPastMode ? "Прошлое" : "Срок");
     } else {
       CardTypeConfig cfg = typeManager.getTypeById(currentFilterId);
-      b.toolbar.setTitle(cfg.displayName);
+      b.toolbar.setTitle(cfg.displayName + (showPastMode ? " (Прошлое)" : ""));
     }
 
-    // Упрощенный текст для тулбара
-    if (attention == 0) {
+    // Сводка в тулбаре
+    if (showPastMode) {
+      b.tvSummary.setText("Архив"); // Или можно скрыть
+    } else if (attention == 0) {
       b.tvSummary.setText("Всё ок");
     } else {
-      // b.tvSummary.setText("⚠️ " + attention);
       b.tvSummary.setText(attention + " требуют внимания");
     }
   }

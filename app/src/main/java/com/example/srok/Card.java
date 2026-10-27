@@ -14,8 +14,10 @@ public class Card {
   public String customData; // <-- Для будущих особых полей (пока null)
   public boolean noReminder = false; // По умолчанию false (напоминать)
 
-  //список за сколько дней напоминать (например, [30, 7])
+  // список за сколько дней напоминать (например, [30, 7])
   public List<Integer> remindDays;
+  public List<LocalDate> dismissedEvents = new ArrayList<>(); // Даты, которые пользователь отработал (нажал "ОК")
+  public LocalDate postponedUntil = null; // До какой даты отложено событие (кнопка "На завтра")
 
   public Card(long id, String title, String typeId, LocalDate expiryDate, String note,
       List<String> photoPaths) {

@@ -123,9 +123,25 @@ public class DetailActivity extends AppCompatActivity {
     } else if (currentCard.remindDays == null || currentCard.remindDays.isEmpty()) {
       tvReminders.setText("Напоминание в день истечения");
     } else {
-      StringBuilder sb = new StringBuilder();
+      android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
       for (int days : currentCard.remindDays) {
-        sb.append("• За ").append(days).append(" дн. до истечения\n");
+        LocalDate reminderDate = currentCard.expiryDate.minusDays(days);
+        boolean isDismissed = currentCard.dismissedEvents != null
+            && currentCard.dismissedEvents.contains(reminderDate);
+
+        String line = "• За " + days + " дн. до истечения\n";
+        int start = sb.length();
+        sb.append(line);
+
+        if (isDismissed) {
+          // Зачеркиваем и делаем серым
+          sb.setSpan(new android.text.style.StrikethroughSpan(), start, start + line.length(),
+              android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+          sb.setSpan(
+              new android.text.style.ForegroundColorSpan(
+                  android.graphics.Color.parseColor("#9E9E9E")),
+              start, start + line.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
       }
       tvReminders.setText(sb.toString().trim());
     }
@@ -139,7 +155,8 @@ public class DetailActivity extends AppCompatActivity {
         iv.setLayoutParams(lp);
         iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
         File imgFile = new File(path);
-        if (imgFile.exists()) iv.setImageBitmap(BitmapFactory.decodeFile(path));
+        if (imgFile.exists())
+          iv.setImageBitmap(BitmapFactory.decodeFile(path));
         iv.setOnClickListener(v -> {
           Intent intent = new Intent(this, PhotoViewActivity.class);
           intent.putExtra("photoPath", path);
@@ -170,10 +187,12 @@ public class DetailActivity extends AppCompatActivity {
       String newTypeColor = data.getStringExtra("typeColor");
 
       ArrayList<String> newPhotos = data.getStringArrayListExtra("photoPaths");
-      if (newPhotos != null) currentCard.photoPaths = newPhotos;
+      if (newPhotos != null)
+        currentCard.photoPaths = newPhotos;
 
       ArrayList<Integer> newReminders = data.getIntegerArrayListExtra("remindDays");
-      if (newReminders != null) currentCard.remindDays = newReminders;
+      if (newReminders != null)
+        currentCard.remindDays = newReminders;
 
       updateUI();
       returnResultWithType(false, newTypeName, newTypeColor);

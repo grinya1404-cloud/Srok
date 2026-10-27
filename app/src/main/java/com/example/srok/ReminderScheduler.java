@@ -14,6 +14,11 @@ import java.util.List;
 public class ReminderScheduler {
 
   public static void scheduleAll(Context context, Card card) {
+    // Если событие отложено — не ставим будильники
+    if (card.postponedUntil != null && card.postponedUntil.isAfter(LocalDate.now())) {
+        return;
+    }
+
     AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
     if (alarmManager == null)
       return;
