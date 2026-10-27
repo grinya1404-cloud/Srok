@@ -1,23 +1,17 @@
 package com.example.srok;
 
-import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.graphics.BitmapFactory;
 import android.os.Bundle;
-import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-
 import java.io.File;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Calendar;
-
-import android.widget.ImageButton;
 
 public class DetailActivity extends AppCompatActivity {
 
@@ -181,7 +175,6 @@ public class DetailActivity extends AppCompatActivity {
       tvNote.setVisibility(android.view.View.VISIBLE);
       tvNote.setText(currentCard.note);
     }
-    android.util.Log.d("TEST_DISMISSED", "Размер: " + currentCard.dismissedEvents.size());
   }
 
   @Override

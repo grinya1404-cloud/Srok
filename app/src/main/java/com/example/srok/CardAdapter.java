@@ -3,16 +3,12 @@ package com.example.srok;
 import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
-
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
-
 import com.example.srok.databinding.ItemCardBinding;
-
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-
-import java.time.LocalDate;
 
 public class CardAdapter extends RecyclerView.Adapter<CardAdapter.VH> {
 

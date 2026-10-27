@@ -37,7 +37,7 @@ public class MainActivity extends AppCompatActivity {
   private static final int REQUEST_DETAIL_CARD = 200;
 
   private boolean showPastMode = false; // Флаг: показываем ли мы "Прошлое"
-  private TextView navPast; // Ссылка на пункт меню "Прошлое" (добавим позже)
+  // private TextView navPast; // Ссылка на пункт меню "Прошлое" (добавим позже)
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
@@ -155,7 +155,7 @@ public class MainActivity extends AppCompatActivity {
         // Сохраняем изменения в базу и обновляем список
         storage.saveCards(allCards);
         applyFilter();
-        adapter.notifyItemChanged(position);
+        // adapter.notifyItemChanged(position);
       }
 
       @Override

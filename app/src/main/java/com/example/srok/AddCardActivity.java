@@ -52,7 +52,7 @@ public class AddCardActivity extends AppCompatActivity {
   private boolean isEditMode = false;
   private long editCardId = 0;
 
-  private LinearLayout llRemindersBlock;
+  // private LinearLayout llRemindersBlock;
   private LinearLayout llRemindersContainer;
   private List<Integer> tempRemindDays = new ArrayList<>();
   private List<Integer> hiddenRemindDays = new ArrayList<>();
@@ -75,7 +75,7 @@ public class AddCardActivity extends AppCompatActivity {
     llRemindersContainer = findViewById(R.id.llRemindersContainer);
     Button btnAddReminder = findViewById(R.id.btnAddReminder);
     CheckBox cbNoReminder = findViewById(R.id.cbNoReminder);
-    llRemindersBlock = findViewById(R.id.llRemindersBlock);
+    // llRemindersBlock = findViewById(R.id.llRemindersBlock);
 
     btnAddReminder.setOnClickListener(v -> showAddReminderDialog());
 
