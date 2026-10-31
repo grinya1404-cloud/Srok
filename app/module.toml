@@ -44,7 +44,7 @@ java = ["src/test/java", "src/test/kotlin"]
 resources = ["src/test/resources"]
 
 [dependencies]
-implementation = ["androidx.drawerlayout:drawerlayout:1.2.0", "androidx.cardview:cardview:1.0.0", "androidx.constraintlayout:constraintlayout:2.2.2", "androidx.appcompat:appcompat:1.8.0", "com.google.android.material:material:1.14.0", "androidx.recyclerview:recyclerview:1.4.0", "androidx.databinding:viewbinding:9.5.0-rc01", "androidx.collection:collection:1.7.0", "com.google.code.gson:gson:2.10.1", "androidx.swiperefreshlayout:swiperefreshlayout:1.1.0"]
+implementation = ["androidx.drawerlayout:drawerlayout:1.2.0", "androidx.cardview:cardview:1.0.0", "androidx.constraintlayout:constraintlayout:2.2.2", "androidx.appcompat:appcompat:1.8.0", "com.google.android.material:material:1.14.0", "androidx.recyclerview:recyclerview:1.4.0", "androidx.databinding:viewbinding:9.5.0-rc01", "androidx.collection:collection:1.7.0", "com.google.code.gson:gson:2.10.1", "androidx.swiperefreshlayout:swiperefreshlayout:1.1.0", "androidx.work:work-runtime:2.9.0"]
 
 [android]
 namespace = "com.example.srok"
