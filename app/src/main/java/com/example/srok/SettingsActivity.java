@@ -94,6 +94,10 @@ public class SettingsActivity extends AppCompatActivity {
     Button btnBackup = findViewById(R.id.btnBackup);
     Button btnCleanup = findViewById(R.id.btnCleanup);
     Button btnRestore = findViewById(R.id.btnRestore);
+    
+    findViewById(R.id.btnViewLogs).setOnClickListener(v -> {
+      startActivity(new Intent(this, LogActivity.class));
+    });
 
     // Экспорт (создание ZIP)
     btnBackup.setOnClickListener(v -> {

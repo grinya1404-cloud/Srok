@@ -5,6 +5,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import androidx.activity.contextaware.ContextAware;
 import java.time.LocalDate;
 import java.util.Calendar;
 import java.util.List;
@@ -20,12 +21,21 @@ public class ReminderScheduler {
 
   public static void scheduleAll(Context context, Card card) {
     AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-    if (alarmManager == null)
-      return;
+    if (alarmManager == null) return;
 
+    // Если карточка в "Прошлом" — будильники не нужны
+    if (EventManager.isInPast(card)) {
+        LogManager logManager = new LogManager(context);
+        logManager.addLog("Будильники не ставятся (карточка в прошлом): " + card.title);
+        return;
+    }
+    
     // Если стоит галочка "Не напоминать" — ничего не ставим
-    if (card.noReminder)
-      return;
+    if (card.noReminder) return;
+    
+    LogManager logManager = new LogManager(context);
+    logManager.addLog("Установка будильников для: " + card.title);
+
 
     // === 1. БУДИЛЬНИК НА ОТЛОЖКУ (postponedUntil) ===
     if (card.postponedUntil != null && card.postponedUntil.isAfter(LocalDate.now())) {
@@ -42,6 +52,8 @@ public class ReminderScheduler {
       PendingIntent pendingIntent = PendingIntent.getBroadcast(context, requestCode, intent,
           PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
+      logManager.addLog(
+          "Установлен будильник на " + card.postponedUntil + " (отложка) для " + card.title);
       setAlarm(context, alarmManager, cal.getTimeInMillis(), pendingIntent);
       scheduleBackupWork(context, card.title, card.id, cal.getTimeInMillis());
     }
@@ -62,6 +74,7 @@ public class ReminderScheduler {
       PendingIntent pendingIntent = PendingIntent.getBroadcast(context, requestCode, intent,
           PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
+      logManager.addLog("Установлен будильник на " + expiryDate + " (сам срок) для " + card.title);
       setAlarm(context, alarmManager, cal.getTimeInMillis(), pendingIntent);
       scheduleBackupWork(context, card.title, card.id, cal.getTimeInMillis());
     }
@@ -99,6 +112,8 @@ public class ReminderScheduler {
         PendingIntent pendingIntent = PendingIntent.getBroadcast(context, requestCode, intent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
+        logManager.addLog(
+            "Установлен будильник на " + triggerDate + " (напом. в прошлом) для " + card.title);
         setAlarm(context, alarmManager, triggerMillis, pendingIntent);
         scheduleBackupWork(context, card.title, card.id, cal.getTimeInMillis());
         continue;
@@ -119,6 +134,8 @@ public class ReminderScheduler {
       PendingIntent pendingIntent = PendingIntent.getBroadcast(context, requestCode, intent,
           PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
+      logManager.addLog(
+          "Установлен будильник на " + triggerDate + " (напом. в будущем) для " + card.title);
       setAlarm(context, alarmManager, triggerMillis, pendingIntent);
       scheduleBackupWork(context, card.title, card.id, cal.getTimeInMillis());
     }
@@ -184,15 +201,35 @@ public class ReminderScheduler {
   // Отмена всех будильников для карточки (при удалении или изменении)
   public static void cancelAll(Context context, Card card) {
     AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-    if (alarmManager == null || card.remindDays == null)
+    if (alarmManager == null)
       return;
 
-    for (int daysBefore : card.remindDays) {
-      Intent intent = new Intent(context, ReminderReceiver.class);
-      int requestCode = (int) (card.id + daysBefore);
-      PendingIntent pendingIntent = PendingIntent.getBroadcast(context, requestCode, intent,
-          PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-      alarmManager.cancel(pendingIntent);
+    LogManager logManager = new LogManager(context);
+
+    // 1. Отменяем будильник на отложку
+    Intent postponedIntent = new Intent(context, ReminderReceiver.class);
+    PendingIntent postponedPi = PendingIntent.getBroadcast(context, (int) (card.id + 99999),
+        postponedIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    alarmManager.cancel(postponedPi);
+    logManager.addLog("Отменен будильник (отложка) для: " + card.title);
+
+    // 2. Отменяем будильник на срок
+    Intent expiryIntent = new Intent(context, ReminderReceiver.class);
+    PendingIntent expiryPi = PendingIntent.getBroadcast(context, (int) (card.id + 88888),
+        expiryIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    alarmManager.cancel(expiryPi);
+    logManager.addLog("Отменен будильник (срок) для: " + card.title);
+
+    // 3. Отменяем будильники на напоминания
+    if (card.remindDays != null) {
+      for (int daysBefore : card.remindDays) {
+        Intent intent = new Intent(context, ReminderReceiver.class);
+        PendingIntent pi = PendingIntent.getBroadcast(context, (int) (card.id + daysBefore), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        alarmManager.cancel(pi);
+        logManager
+            .addLog("Отменен будильник (напоминание за " + daysBefore + " дн.) для: " + card.title);
+      }
     }
   }
 }

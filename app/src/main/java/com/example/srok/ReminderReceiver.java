@@ -22,7 +22,9 @@ public class ReminderReceiver extends BroadcastReceiver {
     long cardId = intent.getLongExtra("cardId", 0);
     int daysBefore = intent.getIntExtra("daysBefore", 0);
 
-    // Создаем канал уведомлений (для Android 8+)
+    LogManager logManager = new LogManager(context);
+    logManager.addLog("Сработал основной будильник: " + title);
+
     NotificationManager manager = (NotificationManager) context
         .getSystemService(Context.NOTIFICATION_SERVICE);
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -31,12 +33,6 @@ public class ReminderReceiver extends BroadcastReceiver {
       manager.createNotificationChannel(channel);
     }
 
-    // При клике на уведомление открываем DetailActivity
-    Intent detailIntent = new Intent(context, DetailActivity.class);
-    detailIntent.putExtra("id", cardId);
-    // ВАЖНО: здесь мы не передаем все данные карточки, только ID.
-    // DetailActivity должен уметь загружать карточку по ID (пока это не так, уведомление откроет пустой экран).
-    // Для MVP можно просто открыть MainActivity:
     Intent mainIntent = new Intent(context, MainActivity.class);
     mainIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
     PendingIntent pendingIntent = PendingIntent.getActivity(context, (int) cardId, mainIntent,
@@ -51,6 +47,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         .setAutoCancel(true);
 
     manager.notify((int) cardId, builder.build());
+
     SharedPreferences prefs = context.getSharedPreferences("srok_shown_notifications",
         Context.MODE_PRIVATE);
     prefs.edit().putString("last_shown_" + cardId, LocalDate.now().toString()).apply();
