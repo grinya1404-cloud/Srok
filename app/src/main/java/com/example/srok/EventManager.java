@@ -164,4 +164,32 @@ public class EventManager {
   public static void postponeEvent(Card card) {
     card.postponedUntil = LocalDate.now().plusDays(1);
   }
+  
+  // Проверяет, есть ли у карточки событие, которое уже наступило, но не отработано
+public static boolean hasFiredButNotDismissed(Card card) {
+    LocalDate today = LocalDate.now();
+    
+    // Если карточка в "Прошлом" — она уже не требует внимания
+    if (isInPast(card)) return false;
+    
+    // Проходим по всем событиям
+    for (CardEvent e : getAllEvents(card)) {
+        // Событие наступило (сегодня или раньше) И не отработано И не отложено
+        if (!e.date.isAfter(today) && !e.isDismissed && !e.isPostponed) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Возвращает список карточек, у которых есть просроченные (сработавшие) события
+public static List<Card> getOverdueCards(List<Card> allCards) {
+    List<Card> overdue = new ArrayList<>();
+    for (Card c : allCards) {
+        if (hasFiredButNotDismissed(c)) {
+            overdue.add(c);
+        }
+    }
+    return overdue;
+}
 }

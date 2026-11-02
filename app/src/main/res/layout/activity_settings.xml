@@ -55,6 +55,20 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:text="Время вечерней проверки:"
+        android:textStyle="bold"
+        android:layout_marginTop="16dp"/>
+
+    <Button
+        android:id="@+id/btnPickCheckTime"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="20:00"
+        android:layout_marginTop="8dp"/>
+    
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:text="Настройки светофора"
         android:textStyle="bold"
         android:textSize="18sp"

@@ -96,7 +96,20 @@ public class SettingsActivity extends AppCompatActivity {
     Button btnCleanup = findViewById(R.id.btnCleanup);
     Button btnRestore = findViewById(R.id.btnRestore);
     Button btnPickTime = findViewById(R.id.btnPickTime);
+    Button btnPickCheckTime = findViewById(R.id.btnPickCheckTime);
 
+    String checkTime = String.format("%02d:%02d", settings.getCheckHour(),
+        settings.getCheckMinute());
+    btnPickCheckTime.setText(checkTime);
+
+    btnPickCheckTime.setOnClickListener(v -> {
+      new android.app.TimePickerDialog(this, (view, hourOfDay, minute) -> {
+        settings.setCheckHour(hourOfDay);
+        settings.setCheckMinute(minute);
+        btnPickCheckTime.setText(String.format("%02d:%02d", hourOfDay, minute));
+      }, settings.getCheckHour(), settings.getCheckMinute(), true).show();
+    });
+    
     findViewById(R.id.btnViewLogs).setOnClickListener(v -> {
       startActivity(new Intent(this, LogActivity.class));
     });
@@ -362,16 +375,16 @@ public class SettingsActivity extends AppCompatActivity {
     }
     Toast.makeText(this, "Удалено файлов: " + deletedCount, Toast.LENGTH_SHORT).show();
   }
-  
-  // переустановка будильников при изменении времени в настройках 
+
+  // переустановка будильников при изменении времени в настройках
   private void rescheduleAllAlarms() {
     CardStorage storage = new CardStorage(this);
     List<Card> cards = storage.loadCards();
     for (Card card : cards) {
-        ReminderScheduler.cancelAll(this, card);
-        if (!card.noReminder && !EventManager.isInPast(card)) {
-            ReminderScheduler.scheduleAll(this, card);
-        }
+      ReminderScheduler.cancelAll(this, card);
+      if (!card.noReminder && !EventManager.isInPast(card)) {
+        ReminderScheduler.scheduleAll(this, card);
+      }
     }
-}
+  }
 }

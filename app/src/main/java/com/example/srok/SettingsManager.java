@@ -11,6 +11,25 @@ public class SettingsManager {
 
   private static final String KEY_HOUR = "notify_hour";
   private static final String KEY_MINUTE = "notify_minute";
+  private static final String KEY_CHECK_HOUR = "check_hour";
+  private static final String KEY_CHECK_MINUTE = "check_minute";
+
+  // По умолчанию 20:00
+  public int getCheckHour() {
+    return prefs.getInt(KEY_CHECK_HOUR, 20);
+  }
+
+  public void setCheckHour(int hour) {
+    prefs.edit().putInt(KEY_CHECK_HOUR, hour).apply();
+  }
+
+  public int getCheckMinute() {
+    return prefs.getInt(KEY_CHECK_MINUTE, 0);
+  }
+
+  public void setCheckMinute(int minute) {
+    prefs.edit().putInt(KEY_CHECK_MINUTE, minute).apply();
+  }
 
   // По умолчанию 10:00
   public int getHour() {
