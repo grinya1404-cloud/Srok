@@ -10,7 +10,6 @@ import java.time.LocalDate;
 import java.util.Calendar;
 import java.util.List;
 import java.util.ArrayList;
-import java.util.List;
 
 import androidx.work.Data;
 import androidx.work.OneTimeWorkRequest;
@@ -21,27 +20,32 @@ public class ReminderScheduler {
 
   public static void scheduleAll(Context context, Card card) {
     AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-    if (alarmManager == null) return;
+    if (alarmManager == null)
+      return;
 
     // Если карточка в "Прошлом" — будильники не нужны
     if (EventManager.isInPast(card)) {
-        LogManager logManager = new LogManager(context);
-        logManager.addLog("Будильники не ставятся (карточка в прошлом): " + card.title);
-        return;
+      LogManager logManager = new LogManager(context);
+      logManager.addLog("Будильники не ставятся (карточка в прошлом): " + card.title);
+      return;
     }
-    
+
     // Если стоит галочка "Не напоминать" — ничего не ставим
-    if (card.noReminder) return;
-    
+    if (card.noReminder)
+      return;
+
     LogManager logManager = new LogManager(context);
     logManager.addLog("Установка будильников для: " + card.title);
 
+    SettingsManager settings = new SettingsManager(context);
+    int notifyHour = settings.getHour();
+    int notifyMinute = settings.getMinute();
 
     // === 1. БУДИЛЬНИК НА ОТЛОЖКУ (postponedUntil) ===
     if (card.postponedUntil != null && card.postponedUntil.isAfter(LocalDate.now())) {
       Calendar cal = Calendar.getInstance();
       cal.set(card.postponedUntil.getYear(), card.postponedUntil.getMonthValue() - 1,
-          card.postponedUntil.getDayOfMonth(), 10, 0, 0);
+          card.postponedUntil.getDayOfMonth(), notifyHour, notifyMinute, 0);
 
       Intent intent = new Intent(context, ReminderReceiver.class);
       intent.putExtra("title", card.title);
@@ -62,8 +66,8 @@ public class ReminderScheduler {
     LocalDate expiryDate = card.expiryDate;
     if (!expiryDate.isBefore(LocalDate.now())) {
       Calendar cal = Calendar.getInstance();
-      cal.set(expiryDate.getYear(), expiryDate.getMonthValue() - 1, expiryDate.getDayOfMonth(), 10,
-          0, 0);
+      cal.set(expiryDate.getYear(), expiryDate.getMonthValue() - 1, expiryDate.getDayOfMonth(), notifyHour,
+          notifyMinute, 0);
 
       Intent intent = new Intent(context, ReminderReceiver.class);
       intent.putExtra("title", card.title);
@@ -98,8 +102,8 @@ public class ReminderScheduler {
         // Ставим на завтра в 10:00
         Calendar cal = Calendar.getInstance();
         cal.add(Calendar.DAY_OF_YEAR, 1);
-        cal.set(Calendar.HOUR_OF_DAY, 10);
-        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.HOUR_OF_DAY, notifyHour);
+        cal.set(Calendar.MINUTE, notifyMinute);
         cal.set(Calendar.SECOND, 0);
         long triggerMillis = cal.getTimeInMillis();
 
@@ -122,7 +126,7 @@ public class ReminderScheduler {
       // Нормальная ситуация: дата напоминания в будущем
       Calendar cal = Calendar.getInstance();
       cal.set(triggerDate.getYear(), triggerDate.getMonthValue() - 1, triggerDate.getDayOfMonth(),
-          10, 0, 0);
+          notifyHour, notifyMinute, 0);
       long triggerMillis = cal.getTimeInMillis();
 
       Intent intent = new Intent(context, ReminderReceiver.class);

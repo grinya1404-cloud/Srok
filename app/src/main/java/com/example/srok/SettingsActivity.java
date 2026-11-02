@@ -62,6 +62,7 @@ public class SettingsActivity extends AppCompatActivity {
         if (red > 0 && yellow > 0) {
           settings.setRedDays(red);
           settings.setYellowDays(yellow);
+          rescheduleAllAlarms();
           Toast.makeText(this, "Настройки сохранены", Toast.LENGTH_SHORT).show();
           finish(); // Закрываем экран и возвращаемся на главный
         } else {
@@ -94,9 +95,24 @@ public class SettingsActivity extends AppCompatActivity {
     Button btnBackup = findViewById(R.id.btnBackup);
     Button btnCleanup = findViewById(R.id.btnCleanup);
     Button btnRestore = findViewById(R.id.btnRestore);
-    
+    Button btnPickTime = findViewById(R.id.btnPickTime);
+
     findViewById(R.id.btnViewLogs).setOnClickListener(v -> {
       startActivity(new Intent(this, LogActivity.class));
+    });
+
+    // Устанавливаем текст кнопки из сохраненных настроек
+    String time = String.format("%02d:%02d", settings.getHour(), settings.getMinute());
+    btnPickTime.setText(time);
+
+    btnPickTime.setOnClickListener(v -> {
+      // Открываем диалог выбора времени
+      new android.app.TimePickerDialog(this, (view, hourOfDay, minute) -> {
+        settings.setHour(hourOfDay);
+        settings.setMinute(minute);
+        btnPickTime.setText(String.format("%02d:%02d", hourOfDay, minute));
+        rescheduleAllAlarms();
+      }, settings.getHour(), settings.getMinute(), true).show();
     });
 
     // Экспорт (создание ZIP)
@@ -346,4 +362,16 @@ public class SettingsActivity extends AppCompatActivity {
     }
     Toast.makeText(this, "Удалено файлов: " + deletedCount, Toast.LENGTH_SHORT).show();
   }
+  
+  // переустановка будильников при изменении времени в настройках 
+  private void rescheduleAllAlarms() {
+    CardStorage storage = new CardStorage(this);
+    List<Card> cards = storage.loadCards();
+    for (Card card : cards) {
+        ReminderScheduler.cancelAll(this, card);
+        if (!card.noReminder && !EventManager.isInPast(card)) {
+            ReminderScheduler.scheduleAll(this, card);
+        }
+    }
+}
 }
