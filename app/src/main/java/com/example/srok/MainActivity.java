@@ -399,6 +399,9 @@ public class MainActivity extends AppCompatActivity {
       redDays = settingsManager.getRedDays();
       yellowDays = settingsManager.getYellowDays();
     }
+    // Запускаем вечернюю проверку (если еще не запущена)
+    ReminderScheduler.scheduleEveningCheck(this);
+    
     allCards = storage.loadCards();
     rebuildDrawer();
     applyFilter();
