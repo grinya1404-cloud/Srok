@@ -10,12 +10,14 @@ import android.os.Bundle;
 import android.provider.MediaStore;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
+import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.CheckBox;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -28,9 +30,6 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 
-import android.widget.TextView;
-import android.widget.ImageButton;
-
 public class AddCardActivity extends AppCompatActivity {
 
   private EditText etTitle, etNote;
@@ -40,7 +39,7 @@ public class AddCardActivity extends AppCompatActivity {
 
   private LocalDate selectedDate = null;
   private ArrayList<String> savedPhotoPaths = new ArrayList<>();
-  private ArrayList<String> dismissedEvents = new ArrayList<>(); // <-- ДЛЯ ОТРАБОТАННЫХ СОБЫТИЙ
+  private ArrayList<String> dismissedEvents = new ArrayList<>();
 
   private TypeManager typeManager;
   private List<CardTypeConfig> allSpinnerTypes = new ArrayList<>();
@@ -52,7 +51,6 @@ public class AddCardActivity extends AppCompatActivity {
   private boolean isEditMode = false;
   private long editCardId = 0;
 
-  // private LinearLayout llRemindersBlock;
   private LinearLayout llRemindersContainer;
   private List<Integer> tempRemindDays = new ArrayList<>();
   private List<Integer> hiddenRemindDays = new ArrayList<>();
@@ -75,7 +73,6 @@ public class AddCardActivity extends AppCompatActivity {
     llRemindersContainer = findViewById(R.id.llRemindersContainer);
     Button btnAddReminder = findViewById(R.id.btnAddReminder);
     CheckBox cbNoReminder = findViewById(R.id.cbNoReminder);
-    // llRemindersBlock = findViewById(R.id.llRemindersBlock);
 
     btnAddReminder.setOnClickListener(v -> showAddReminderDialog());
 
@@ -118,60 +115,45 @@ public class AddCardActivity extends AppCompatActivity {
       builder.show();
     });
 
+    // РЕЖИМ РЕДАКТИРОВАНИЯ (через CardIntentHelper)
     Intent intent = getIntent();
     if (intent != null && intent.getBooleanExtra("isEdit", false)) {
-      isEditMode = true;
-      editCardId = intent.getLongExtra("id", 0);
-
-      etTitle.setText(intent.getStringExtra("title"));
-      etNote.setText(intent.getStringExtra("note"));
-
-      boolean isNoReminder = intent.getBooleanExtra("noReminder", false);
-      cbNoReminder.setChecked(isNoReminder);
-
-      String dateStr = intent.getStringExtra("date");
-      if (dateStr != null) {
-        selectedDate = LocalDate.parse(dateStr);
+      Card editCard = CardIntentHelper.getCard(intent);
+      if (editCard != null) {
+        isEditMode = true;
+        editCardId = editCard.id;
+        etTitle.setText(editCard.title);
+        etNote.setText(editCard.note);
+        cbNoReminder.setChecked(editCard.noReminder);
+        selectedDate = editCard.expiryDate;
         btnPickDate.setText("Дата: " + selectedDate.toString());
-      }
+        savedPhotoPaths = new ArrayList<>(editCard.photoPaths);
+        updatePhotoPreviews();
 
-      String typeId = intent.getStringExtra("typeId");
-      if (typeId != null) {
+        dismissedEvents.clear();
+        for (LocalDate d : editCard.dismissedEvents) dismissedEvents.add(d.toString());
+
+        if (editCard.noReminder) {
+          hiddenRemindDays.addAll(editCard.remindDays);
+        } else {
+          tempRemindDays = new ArrayList<>(editCard.remindDays);
+        }
+        updateRemindersUI();
+
+        // Выбор типа
         for (int i = 0; i < allSpinnerTypes.size(); i++) {
-          if (allSpinnerTypes.get(i).id.equals(typeId)) {
+          if (allSpinnerTypes.get(i).id.equals(editCard.typeId)) {
             spinnerType.setSelection(i);
             break;
           }
         }
-      }
-
-      ArrayList<String> paths = intent.getStringArrayListExtra("photoPaths");
-      if (paths != null)
-        savedPhotoPaths = paths;
-      updatePhotoPreviews();
-
-      // ПОЛУЧАЕМ ОТРАБОТАННЫЕ СОБЫТИЯ
-      ArrayList<String> dismissed = intent.getStringArrayListExtra("dismissedEvents");
-      if (dismissed != null) {
-        dismissedEvents = dismissed;
-      }
-
-      ArrayList<Integer> savedReminders = intent.getIntegerArrayListExtra("remindDays");
-      if (savedReminders != null) {
-        if (isNoReminder) {
-          hiddenRemindDays.addAll(savedReminders);
-        } else {
-          tempRemindDays = savedReminders;
-        }
-        updateRemindersUI();
       }
     }
 
     btnPickDate.setOnClickListener(v -> {
       Calendar cal = Calendar.getInstance();
       if (selectedDate != null)
-        cal.set(selectedDate.getYear(), selectedDate.getMonthValue() - 1,
-            selectedDate.getDayOfMonth());
+        cal.set(selectedDate.getYear(), selectedDate.getMonthValue() - 1, selectedDate.getDayOfMonth());
       new DatePickerDialog(this, (view, year, month, dayOfMonth) -> {
         selectedDate = LocalDate.of(year, month + 1, dayOfMonth);
         btnPickDate.setText("Дата: " + selectedDate.toString());
@@ -182,12 +164,9 @@ public class AddCardActivity extends AppCompatActivity {
       String[] options = { "Сделать фото", "Выбрать из галереи" };
       new AlertDialog.Builder(this).setTitle("Добавить фото").setItems(options, (dialog, which) -> {
         if (which == 0) {
-          startActivityForResult(new Intent(MediaStore.ACTION_IMAGE_CAPTURE),
-              REQUEST_IMAGE_CAPTURE);
+          startActivityForResult(new Intent(MediaStore.ACTION_IMAGE_CAPTURE), REQUEST_IMAGE_CAPTURE);
         } else {
-          startActivityForResult(
-              new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI),
-              REQUEST_IMAGE_PICK);
+          startActivityForResult(new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI), REQUEST_IMAGE_PICK);
         }
       }).show();
     });
@@ -202,26 +181,19 @@ public class AddCardActivity extends AppCompatActivity {
       }
 
       CardTypeConfig selectedType = allSpinnerTypes.get(spinnerType.getSelectedItemPosition());
+      
+      // Создаем карточку и передаем через хелпер
+      Card card = new Card(editCardId, title, selectedType.id, selectedDate, note, savedPhotoPaths);
+      card.noReminder = cbNoReminder.isChecked();
+      card.remindDays = new ArrayList<>(cbNoReminder.isChecked() ? hiddenRemindDays : tempRemindDays);
+      card.dismissedEvents = new ArrayList<>();
+      for (String s : dismissedEvents) card.dismissedEvents.add(LocalDate.parse(s));
+
       Intent resultIntent = new Intent();
-
       resultIntent.putExtra("isEdit", isEditMode);
-      if (isEditMode)
-        resultIntent.putExtra("id", editCardId);
-
-      resultIntent.putExtra("title", title);
-      resultIntent.putExtra("typeId", selectedType.id);
       resultIntent.putExtra("typeName", selectedType.displayName);
       resultIntent.putExtra("typeColor", selectedType.colorHex);
-      resultIntent.putExtra("date", selectedDate.toString());
-      resultIntent.putExtra("note", note);
-      resultIntent.putStringArrayListExtra("photoPaths", savedPhotoPaths);
-
-      List<Integer> remindersToSave = cbNoReminder.isChecked() ? hiddenRemindDays : tempRemindDays;
-      resultIntent.putIntegerArrayListExtra("remindDays", new ArrayList<>(remindersToSave));
-      resultIntent.putExtra("noReminder", cbNoReminder.isChecked());
-
-      // ПЕРЕДАЕМ ОТРАБОТАННЫЕ СОБЫТИЯ ОБРАТНО
-      resultIntent.putStringArrayListExtra("dismissedEvents", dismissedEvents);
+      CardIntentHelper.putCard(resultIntent, card);
 
       setResult(RESULT_OK, resultIntent);
       finish();
@@ -234,11 +206,9 @@ public class AddCardActivity extends AppCompatActivity {
     allSpinnerTypes.addAll(tempTypes);
 
     List<String> names = new ArrayList<>();
-    for (CardTypeConfig c : allSpinnerTypes)
-      names.add(c.displayName);
+    for (CardTypeConfig c : allSpinnerTypes) names.add(c.displayName);
 
-    ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item,
-        names);
+    ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, names);
     adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
     spinnerType.setAdapter(adapter);
 
@@ -280,119 +250,112 @@ public class AddCardActivity extends AppCompatActivity {
   }
 
   private void updatePhotoPreviews() {
-    llPhotosContainer.removeAllViews();
-    for (int i = 0; i < savedPhotoPaths.size(); i++) {
-      final int index = i;
-      String path = savedPhotoPaths.get(i);
-      ImageView iv = new ImageView(this);
-      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(300, 300);
-      lp.setMargins(8, 0, 8, 0);
-      iv.setLayoutParams(lp);
-      iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-      File imgFile = new File(path);
-      if (imgFile.exists())
-        iv.setImageBitmap(BitmapFactory.decodeFile(path));
-      iv.setOnLongClickListener(v -> {
-        new AlertDialog.Builder(this).setTitle("Удалить фото?").setPositiveButton("Да", (d, w) -> {
-          File fileToDelete = new File(savedPhotoPaths.get(index));
-          if (fileToDelete.exists())
-            fileToDelete.delete();
-          savedPhotoPaths.remove(index);
-          updatePhotoPreviews();
-        }).setNegativeButton("Нет", null).show();
-        return true;
-      });
-      llPhotosContainer.addView(iv);
-    }
+  llPhotosContainer.removeAllViews();
+  for (int i = 0; i < savedPhotoPaths.size(); i++) {
+    final int index = i;
+    String path = savedPhotoPaths.get(i);
+    ImageView iv = new ImageView(this);
+    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(300, 300);
+    lp.setMargins(8, 0, 8, 0);
+    iv.setLayoutParams(lp);
+    iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+    File imgFile = new File(path);
+    if (imgFile.exists())
+      iv.setImageBitmap(BitmapFactory.decodeFile(path));
+    iv.setOnLongClickListener(v -> {
+      new AlertDialog.Builder(this).setTitle("Удалить фото?").setPositiveButton("Да", (d, w) -> {
+        File fileToDelete = new File(savedPhotoPaths.get(index));
+        if (fileToDelete.exists())
+          fileToDelete.delete();
+        savedPhotoPaths.remove(index);
+        updatePhotoPreviews();
+      }).setNegativeButton("Нет", null).show();
+      return true;
+    });
+    llPhotosContainer.addView(iv);
   }
+}
 
-  private void showAddReminderDialog() {
-    LinearLayout layout = new LinearLayout(this);
-    layout.setOrientation(LinearLayout.VERTICAL);
-    layout.setPadding(50, 20, 50, 20);
+private void showAddReminderDialog() {
+  LinearLayout layout = new LinearLayout(this);
+  layout.setOrientation(LinearLayout.VERTICAL);
+  layout.setPadding(50, 20, 50, 20);
 
-    final EditText input = new EditText(this);
-    input.setHint("Например: 30");
-    input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-    layout.addView(input);
+  final EditText input = new EditText(this);
+  input.setHint("Например: 30");
+  input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+  layout.addView(input);
 
-    final Spinner spinner = new Spinner(this);
-    String[] units = { "Дней", "Недель", "Месяцев" };
-    ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item,
-        units);
-    adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-    spinner.setAdapter(adapter);
-    layout.addView(spinner);
+  final Spinner spinner = new Spinner(this);
+  String[] units = { "Дней", "Недель", "Месяцев" };
+  ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, units);
+  adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+  spinner.setAdapter(adapter);
+  layout.addView(spinner);
 
-    new AlertDialog.Builder(this).setTitle("За сколько напомнить?").setView(layout)
-        .setPositiveButton("Добавить", (dialog, which) -> {
-          String valStr = input.getText().toString().trim();
-          if (valStr.isEmpty())
-            return;
-          int val = Integer.parseInt(valStr);
-          int unit = spinner.getSelectedItemPosition();
-          int days = val;
-          if (unit == 1)
-            days = val * 7;
-          if (unit == 2)
-            days = val * 30;
-          if (days > 0) {
-            tempRemindDays.add(days);
-            updateRemindersUI();
-          }
-        }).setNegativeButton("Отмена", null).show();
-  }
+  new AlertDialog.Builder(this).setTitle("За сколько напомнить?").setView(layout)
+      .setPositiveButton("Добавить", (dialog, which) -> {
+        String valStr = input.getText().toString().trim();
+        if (valStr.isEmpty()) return;
+        int val = Integer.parseInt(valStr);
+        int unit = spinner.getSelectedItemPosition();
+        int days = val;
+        if (unit == 1) days = val * 7;
+        if (unit == 2) days = val * 30;
+        if (days > 0) {
+          tempRemindDays.add(days);
+          updateRemindersUI();
+        }
+      }).setNegativeButton("Отмена", null).show();
+}
 
-  private void updateRemindersUI() {
-    llRemindersContainer.removeAllViews();
-    java.util.Collections.sort(tempRemindDays, java.util.Collections.reverseOrder());
+private void updateRemindersUI() {
+  llRemindersContainer.removeAllViews();
+  java.util.Collections.sort(tempRemindDays, java.util.Collections.reverseOrder());
 
-    for (int i = 0; i < tempRemindDays.size(); i++) {
-      final int days = tempRemindDays.get(i);
-      final int index = i;
+  for (int i = 0; i < tempRemindDays.size(); i++) {
+    final int days = tempRemindDays.get(i);
+    final int index = i;
 
-      // Проверяем, отработано ли это напоминание
-      LocalDate reminderDate = selectedDate != null ? selectedDate.minusDays(days) : null;
-      boolean isDismissed = false;
-      if (reminderDate != null && dismissedEvents != null) {
-        for (String s : dismissedEvents) {
-          if (LocalDate.parse(s).equals(reminderDate)) {
-            isDismissed = true;
-            break;
-          }
+    LocalDate reminderDate = selectedDate != null ? selectedDate.minusDays(days) : null;
+    boolean isDismissed = false;
+    if (reminderDate != null && dismissedEvents != null) {
+      for (String s : dismissedEvents) {
+        if (LocalDate.parse(s).equals(reminderDate)) {
+          isDismissed = true;
+          break;
         }
       }
-
-      LinearLayout row = new LinearLayout(this);
-      row.setOrientation(LinearLayout.HORIZONTAL);
-      row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-      row.setPadding(0, 8, 0, 8);
-
-      TextView tv = new TextView(this);
-      tv.setText("За " + days + " дн. до истечения");
-      tv.setTextSize(16f);
-      tv.setLayoutParams(
-          new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-
-      if (isDismissed) {
-        // Зачеркиваем и делаем серым
-        tv.setPaintFlags(tv.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
-        tv.setTextColor(android.graphics.Color.parseColor("#9E9E9E"));
-      } else {
-        ThemeUtils.applyThemeTextColor(this, tv);
-      }
-
-      ImageButton btnRemove = new ImageButton(this);
-      btnRemove.setImageResource(android.R.drawable.ic_menu_close_clear_cancel);
-      btnRemove.setBackgroundResource(0);
-      btnRemove.setOnClickListener(v -> {
-        tempRemindDays.remove(index);
-        updateRemindersUI();
-      });
-
-      row.addView(tv);
-      row.addView(btnRemove);
-      llRemindersContainer.addView(row);
     }
+
+    LinearLayout row = new LinearLayout(this);
+    row.setOrientation(LinearLayout.HORIZONTAL);
+    row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+    row.setPadding(0, 8, 0, 8);
+
+    TextView tv = new TextView(this);
+    tv.setText("За " + days + " дн. до истечения");
+    tv.setTextSize(16f);
+    tv.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+    if (isDismissed) {
+      tv.setPaintFlags(tv.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
+      tv.setTextColor(android.graphics.Color.parseColor("#9E9E9E"));
+    } else {
+      ThemeUtils.applyThemeTextColor(this, tv);
+    }
+
+    ImageButton btnRemove = new ImageButton(this);
+    btnRemove.setImageResource(android.R.drawable.ic_menu_close_clear_cancel);
+    btnRemove.setBackgroundResource(0);
+    btnRemove.setOnClickListener(v -> {
+      tempRemindDays.remove(index);
+      updateRemindersUI();
+    });
+
+    row.addView(tv);
+    row.addView(btnRemove);
+    llRemindersContainer.addView(row);
   }
+}
 }

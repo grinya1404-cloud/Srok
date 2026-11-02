@@ -5,19 +5,22 @@ import android.os.Build;
 import android.os.Bundle;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.GravityCompat;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
 import com.example.srok.databinding.ActivityMainBinding;
+
 import java.io.File;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.ItemTouchHelper;
-import androidx.recyclerview.widget.RecyclerView;
 import android.graphics.Canvas;
 import android.view.View;
 import android.widget.Toast;
@@ -36,8 +39,7 @@ public class MainActivity extends AppCompatActivity {
   private static final int REQUEST_ADD_CARD = 100;
   private static final int REQUEST_DETAIL_CARD = 200;
 
-  private boolean showPastMode = false; // Флаг: показываем ли мы "Прошлое"
-  // private TextView navPast; // Ссылка на пункт меню "Прошлое" (добавим позже)
+  private boolean showPastMode = false;
   private SettingsManager settingsManager;
   private int redDays = 7;
   private int yellowDays = 90;
@@ -45,52 +47,26 @@ public class MainActivity extends AppCompatActivity {
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
-
-    SettingsManager settings = new SettingsManager(this);
-    int redDays = settings.getRedDays();
-    int yellowDays = settings.getYellowDays();
-
+    settingsManager = new SettingsManager(this);
     b = ActivityMainBinding.inflate(getLayoutInflater());
     setContentView(b.getRoot());
+
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
       if (checkSelfPermission(
           android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
         requestPermissions(new String[] { android.Manifest.permission.POST_NOTIFICATIONS }, 101);
       }
     }
-    typeManager = new TypeManager(this);
 
+    typeManager = new TypeManager(this);
     storage = new CardStorage(this);
 
     b.toolbar.setNavigationOnClickListener(v -> b.drawerLayout.openDrawer(GravityCompat.START));
 
-    // ПЕРЕДАЕМ remindDays В DetailActivity
+    // Адаптер: передаем карточку через CardIntentHelper
     adapter = new CardAdapter(card -> {
       Intent intent = new Intent(MainActivity.this, DetailActivity.class);
-      intent.putExtra("id", card.id);
-      intent.putExtra("title", card.title);
-      intent.putExtra("typeId", card.typeId);
-      intent.putExtra("date", card.expiryDate.toString());
-      intent.putExtra("note", card.note);
-      intent.putStringArrayListExtra("photoPaths", new ArrayList<>(card.photoPaths));
-      intent.putExtra("noReminder", card.noReminder);
-
-      // Безопасная передача dismissedEvents
-      ArrayList<String> dismissedStrings = new ArrayList<>();
-      if (card.dismissedEvents != null) {
-        for (LocalDate d : card.dismissedEvents) {
-          dismissedStrings.add(d.toString());
-        }
-      }
-      intent.putStringArrayListExtra("dismissedEvents", dismissedStrings);
-
-      // Передача remindDays
-      if (card.remindDays != null) {
-        intent.putIntegerArrayListExtra("remindDays", new ArrayList<>(card.remindDays));
-      } else {
-        intent.putIntegerArrayListExtra("remindDays", new ArrayList<>());
-      }
-
+      CardIntentHelper.putCard(intent, card);
       startActivityForResult(intent, REQUEST_DETAIL_CARD);
     }, typeManager);
 
@@ -98,14 +74,13 @@ public class MainActivity extends AppCompatActivity {
     b.recyclerView.setAdapter(adapter);
 
     b.swipeRefresh.setOnRefreshListener(() -> {
-      showPastMode = !showPastMode; // Переключаем режим
+      showPastMode = !showPastMode;
       applyFilter();
-      b.swipeRefresh.setRefreshing(false); // Убираем индикатор загрузки
+      b.swipeRefresh.setRefreshing(false);
     });
 
     ItemTouchHelper.SimpleCallback swipeCallback = new ItemTouchHelper.SimpleCallback(0,
         ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT) {
-
       @Override
       public boolean onMove(@NonNull RecyclerView recyclerView,
           @NonNull RecyclerView.ViewHolder viewHolder, @NonNull RecyclerView.ViewHolder target) {
@@ -122,57 +97,42 @@ public class MainActivity extends AppCompatActivity {
         if (card == null)
           return;
 
-        // === ЕСЛИ МЫ В РЕЖИМЕ "ПРОШЛОЕ" ===
         if (showPastMode) {
-          // В любом случае сбрасываем отработанные события
-          if (card.dismissedEvents != null) {
+          if (card.dismissedEvents != null)
             card.dismissedEvents.clear();
-          }
-
           if (direction == ItemTouchHelper.RIGHT) {
-            // Свайп вправо = "Вернуть из архива" (без отложки)
             card.postponedUntil = null;
             ReminderScheduler.scheduleAll(MainActivity.this, card);
             Toast.makeText(MainActivity.this, "Карточка возвращена в работу", Toast.LENGTH_SHORT)
                 .show();
           } else if (direction == ItemTouchHelper.LEFT) {
-            // Свайп влево = "Вернуть + Напомнить завтра"
-            EventManager.postponeEvent(card); // Ставит postponedUntil = завтра
+            EventManager.postponeEvent(card);
             ReminderScheduler.scheduleAll(MainActivity.this, card);
             Toast.makeText(MainActivity.this, "Возвращено. Напомним завтра", Toast.LENGTH_SHORT)
                 .show();
           }
-
           storage.saveCards(allCards);
           applyFilter();
-          return; // Выходим, чтобы не выполнять логику "Будущего"
+          return;
         }
 
-        // === ЕСЛИ МЫ В РЕЖИМЕ "БУДУЩЕЕ" ===
         EventManager.CardEvent mainEvent = EventManager.getMainEvent(card);
         if (mainEvent == null) {
-          // Если событий нет, просто возвращаем карточку на место
           adapter.notifyItemChanged(position);
           return;
         }
 
         if (direction == ItemTouchHelper.RIGHT) {
-          // Свайп вправо = "ОК" (отработать)
           EventManager.dismissEvent(card, mainEvent.date);
-          ReminderScheduler.cancelAll(MainActivity.this, card); // Отменяем будильники для этого события
+          ReminderScheduler.cancelAll(MainActivity.this, card);
           Toast.makeText(MainActivity.this, "Событие отработано", Toast.LENGTH_SHORT).show();
         } else if (direction == ItemTouchHelper.LEFT) {
-          // Свайп влево = "На завтра"
-          EventManager.postponeEvent(card); // Устанавливает postponedUntil = завтра
-          // Ставим будильник на завтра в 10:00 (используем ReminderScheduler)
+          EventManager.postponeEvent(card);
           ReminderScheduler.scheduleAll(MainActivity.this, card);
           Toast.makeText(MainActivity.this, "Напомним завтра", Toast.LENGTH_SHORT).show();
         }
-
-        // Сохраняем изменения в базу и обновляем список
         storage.saveCards(allCards);
         applyFilter();
-        // adapter.notifyItemChanged(position);
       }
 
       @Override
@@ -181,31 +141,24 @@ public class MainActivity extends AppCompatActivity {
           boolean isCurrentlyActive) {
         View itemView = viewHolder.itemView;
         android.graphics.Paint p = new android.graphics.Paint();
-
         if (dX > 0) {
-          // Свайп вправо - зеленый фон
           p.setColor(android.graphics.Color.parseColor("#43A047"));
           c.drawRect((float) itemView.getLeft(), (float) itemView.getTop(), dX,
               (float) itemView.getBottom(), p);
           p.setColor(android.graphics.Color.WHITE);
           p.setTextSize(50);
-          // Если архив — "Вернуть", иначе "ОК"
           String text = showPastMode ? "Вернуть" : "ОК";
           c.drawText(text, itemView.getLeft() + 50,
               itemView.getTop() + itemView.getHeight() / 2f + 20, p);
         } else {
-          // Свайп влево - синий фон
           p.setColor(android.graphics.Color.parseColor("#2196F3"));
           c.drawRect((float) itemView.getRight() + dX, (float) itemView.getTop(),
               (float) itemView.getRight(), (float) itemView.getBottom(), p);
           p.setColor(android.graphics.Color.WHITE);
           p.setTextSize(50);
-          // Если архив — "Завтра", иначе тоже "Завтра"
-          String text = "Завтра";
-          c.drawText(text, itemView.getRight() - 250,
+          c.drawText("Завтра", itemView.getRight() - 250,
               itemView.getTop() + itemView.getHeight() / 2f + 20, p);
         }
-
         super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive);
       }
     };
@@ -245,10 +198,8 @@ public class MainActivity extends AppCompatActivity {
     });
 
     allCards = storage.loadCards();
-    if (allCards.isEmpty()) {
+    if (allCards.isEmpty())
       loadMockData();
-    }
-
     rebuildDrawer();
     applyFilter();
   }
@@ -264,7 +215,6 @@ public class MainActivity extends AppCompatActivity {
       tv.setTextSize(16f);
       tv.setPadding(48, 40, 48, 40);
 
-      // Используем наш новый утилитный класс
       ThemeUtils.applyThemeTextColor(this, tv);
 
       tv.setOnClickListener(v -> {
@@ -282,29 +232,20 @@ public class MainActivity extends AppCompatActivity {
     b.drawerLayout.closeDrawer(GravityCompat.START);
   }
 
-  // Возвращает самую раннюю дату из всех напоминаний и срока истечения
   private LocalDate getEffectiveDate(Card card) {
     EventManager.CardEvent mainEvent = EventManager.getMainEvent(card);
     if (mainEvent != null) {
       return mainEvent.date;
     }
-    // Если все события отработаны, сортируем по дате истечения
     return card.expiryDate;
   }
 
   private void applyFilter() {
     List<Card> filtered = new ArrayList<>();
 
-    // уже есть в onCreate
-    // SettingsManager settings = new SettingsManager(this);
-    // int redDays = settings.getRedDays();
-    // int yellowDays = settings.getYellowDays();
-
     for (Card c : allCards) {
-      // 1. Фильтр по типу
       boolean matchesType = (currentFilterId == null || c.typeId.equals(currentFilterId));
 
-      // 2. Фильтр по поиску
       boolean matchesSearch = true;
       if (!currentSearchQuery.isEmpty()) {
         String title = c.title != null ? c.title.toLowerCase() : "";
@@ -312,16 +253,14 @@ public class MainActivity extends AppCompatActivity {
         matchesSearch = title.contains(currentSearchQuery) || note.contains(currentSearchQuery);
       }
 
-      // 3. ФИЛЬТР "БУДУЩЕЕ / ПРОШЛОЕ"
       boolean isPast = EventManager.isInPast(c);
-      boolean matchesMode = (showPastMode == isPast); // Если showPastMode = true, показываем только isPast = true
+      boolean matchesMode = (showPastMode == isPast);
 
       if (matchesType && matchesSearch && matchesMode) {
         filtered.add(c);
       }
     }
 
-    // Сортировка
     filtered.sort((a, b) -> {
       LocalDate dateA = getEffectiveDate(a);
       LocalDate dateB = getEffectiveDate(b);
@@ -330,7 +269,6 @@ public class MainActivity extends AppCompatActivity {
 
     adapter.updateData(filtered);
 
-    // Сводка (считаем только активные)
     int attention = 0;
     for (Card c : filtered) {
       if (!EventManager.isInPast(c)
@@ -339,7 +277,6 @@ public class MainActivity extends AppCompatActivity {
       }
     }
 
-    // Заголовок
     if (currentFilterId == null) {
       b.toolbar.setTitle(showPastMode ? "Прошлое" : "Срок");
     } else {
@@ -347,9 +284,8 @@ public class MainActivity extends AppCompatActivity {
       b.toolbar.setTitle(cfg.displayName + (showPastMode ? " (Прошлое)" : ""));
     }
 
-    // Сводка в тулбаре
     if (showPastMode) {
-      b.tvSummary.setText("Архив"); // Или можно скрыть
+      b.tvSummary.setText("Архив");
     } else if (attention == 0) {
       b.tvSummary.setText("Всё ок");
     } else {
@@ -399,9 +335,7 @@ public class MainActivity extends AppCompatActivity {
       redDays = settingsManager.getRedDays();
       yellowDays = settingsManager.getYellowDays();
     }
-    // Запускаем вечернюю проверку (если еще не запущена)
     ReminderScheduler.scheduleEveningCheck(this);
-    
     allCards = storage.loadCards();
     rebuildDrawer();
     applyFilter();
@@ -413,39 +347,32 @@ public class MainActivity extends AppCompatActivity {
 
     // === ДОБАВЛЕНИЕ КАРТОЧКИ ===
     if (requestCode == REQUEST_ADD_CARD && resultCode == RESULT_OK && data != null) {
-      String title = data.getStringExtra("title");
-      String typeId = data.getStringExtra("typeId");
+      Card newCard = CardIntentHelper.getCard(data);
+      if (newCard == null)
+        return;
+
       String typeName = data.getStringExtra("typeName");
       String typeColor = data.getStringExtra("typeColor");
-      String dateStr = data.getStringExtra("date");
-      String note = data.getStringExtra("note");
-      ArrayList<String> photoPaths = data.getStringArrayListExtra("photoPaths");
-      ArrayList<Integer> remindDays = data.getIntegerArrayListExtra("remindDays");
-      boolean noReminder = data.getBooleanExtra("noReminder", false); // <-- ПОЛУЧАЕМ ФЛАГ
 
-      List<CardTypeConfig> existingTypes = typeManager.getTypes();
+      // Проверяем, существует ли тип
       boolean typeExists = false;
-      for (CardTypeConfig t : existingTypes) {
-        if (t.id.equals(typeId)) {
+      for (CardTypeConfig t : typeManager.getTypes()) {
+        if (t.id.equals(newCard.typeId)) {
           typeExists = true;
           break;
         }
       }
       if (!typeExists && typeName != null) {
-        typeManager.saveSpecificType(typeId, typeName, typeColor);
+        typeManager.saveSpecificType(newCard.typeId, typeName, typeColor);
       }
 
-      Card newCard = new Card(System.currentTimeMillis(), title, typeId, LocalDate.parse(dateStr),
-          note, photoPaths);
-      if (remindDays != null) {
-        newCard.remindDays = remindDays;
-      }
-      newCard.noReminder = noReminder; // <-- ПРИСВАИВАЕМ ФЛАГ
+      // Присваиваем ID (для новой карточки)
+      newCard.id = System.currentTimeMillis();
 
       allCards.add(newCard);
       storage.saveCards(allCards);
 
-      // Ставим будильники ТОЛЬКО если не стоит галочка "Не напоминать"
+      // Ставим будильники, если не отключено
       if (!newCard.noReminder) {
         ReminderScheduler.scheduleAll(this, newCard);
       }
@@ -456,91 +383,52 @@ public class MainActivity extends AppCompatActivity {
 
     // === РЕДАКТИРОВАНИЕ ИЛИ УДАЛЕНИЕ ===
     if (requestCode == REQUEST_DETAIL_CARD && resultCode == RESULT_OK && data != null) {
-      long id = data.getLongExtra("id", 0);
       boolean isDeleted = data.getBooleanExtra("isDeleted", false);
+      Card updatedCard = CardIntentHelper.getCard(data);
 
       if (isDeleted) {
-        String deletedTypeId = null;
-        for (int i = 0; i < allCards.size(); i++) {
-          if (allCards.get(i).id == id) {
-            deletedTypeId = allCards.get(i).typeId;
-
-            // 1. ОТМЕНЯЕМ БУДИЛЬНИКИ
-            ReminderScheduler.cancelAll(this, allCards.get(i));
-
-            // 2. Удаляем фото
-            List<String> photosToDelete = allCards.get(i).photoPaths;
-            if (photosToDelete != null) {
-              for (String path : photosToDelete) {
-                File f = new File(path);
-                if (f.exists())
-                  f.delete();
+        if (updatedCard != null) {
+          for (int i = 0; i < allCards.size(); i++) {
+            if (allCards.get(i).id == updatedCard.id) {
+              ReminderScheduler.cancelAll(this, allCards.get(i));
+              // Удаляем фото
+              List<String> photosToDelete = allCards.get(i).photoPaths;
+              if (photosToDelete != null) {
+                for (String path : photosToDelete) {
+                  File f = new File(path);
+                  if (f.exists())
+                    f.delete();
+                }
               }
-            }
-
-            // 3. Удаляем карточку из списка
-            allCards.remove(i);
-            break;
-          }
-        }
-        storage.saveCards(allCards);
-      } else {
-        String newDateStr = data.getStringExtra("date");
-        LocalDate newDate = LocalDate.parse(newDateStr);
-        ArrayList<String> updatedPhotoPaths = data.getStringArrayListExtra("photoPaths");
-        String newTitle = data.getStringExtra("title");
-        String newNote = data.getStringExtra("note");
-        String newTypeId = data.getStringExtra("typeId");
-        String newTypeName = data.getStringExtra("typeName");
-        String newTypeColor = data.getStringExtra("typeColor");
-        ArrayList<Integer> updatedRemindDays = data.getIntegerArrayListExtra("remindDays");
-        boolean updatedNoReminder = data.getBooleanExtra("noReminder", false);
-
-        // ПОЛУЧАЕМ ОТРАБОТАННЫЕ СОБЫТИЯ
-        ArrayList<String> updatedDismissed = data.getStringArrayListExtra("dismissedEvents");
-
-        if (newTypeName != null) {
-          List<CardTypeConfig> existingTypes = typeManager.getTypes();
-          boolean typeExists = false;
-          for (CardTypeConfig t : existingTypes) {
-            if (t.id.equals(newTypeId)) {
-              typeExists = true;
+              allCards.remove(i);
               break;
             }
           }
-          if (!typeExists) {
-            typeManager.saveSpecificType(newTypeId, newTypeName, newTypeColor);
-            rebuildDrawer();
+          storage.saveCards(allCards);
+        }
+      } else if (updatedCard != null) {
+        String newTypeName = data.getStringExtra("typeName");
+        String newTypeColor = data.getStringExtra("typeColor");
+
+        // Проверяем тип
+        boolean typeExists = false;
+        for (CardTypeConfig t : typeManager.getTypes()) {
+          if (t.id.equals(updatedCard.typeId)) {
+            typeExists = true;
+            break;
           }
         }
+        if (!typeExists && newTypeName != null) {
+          typeManager.saveSpecificType(updatedCard.typeId, newTypeName, newTypeColor);
+          rebuildDrawer();
+        }
 
-        for (Card c : allCards) {
-          if (c.id == id) {
-            // 1. ОТМЕНЯЕМ СТАРЫЕ БУДИЛЬНИКИ
-            ReminderScheduler.cancelAll(this, c);
-
-            // 2. ОБНОВЛЯЕМ ДАННЫЕ
-            c.title = newTitle;
-            c.note = newNote;
-            c.typeId = newTypeId;
-            c.expiryDate = newDate;
-            if (updatedPhotoPaths != null)
-              c.photoPaths = updatedPhotoPaths;
-            if (updatedRemindDays != null)
-              c.remindDays = updatedRemindDays;
-            c.noReminder = updatedNoReminder;
-
-            // ПРИСВАИВАЕМ ОТРАБОТАННЫЕ СОБЫТИЯ
-            if (updatedDismissed != null) {
-              c.dismissedEvents.clear();
-              for (String s : updatedDismissed) {
-                c.dismissedEvents.add(LocalDate.parse(s));
-              }
-            }
-
-            // 3. СТАВИМ НОВЫЕ БУДИЛЬНИКИ ТОЛЬКО ЕСЛИ НЕ ОТКЛЮЧЕНО
-            if (!c.noReminder) {
-              ReminderScheduler.scheduleAll(this, c);
+        for (int i = 0; i < allCards.size(); i++) {
+          if (allCards.get(i).id == updatedCard.id) {
+            ReminderScheduler.cancelAll(this, allCards.get(i));
+            allCards.set(i, updatedCard);
+            if (!updatedCard.noReminder) {
+              ReminderScheduler.scheduleAll(this, updatedCard);
             }
             break;
           }

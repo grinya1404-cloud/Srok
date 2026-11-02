@@ -7,11 +7,12 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+
 import java.io.File;
 import java.time.LocalDate;
-import java.util.ArrayList;
 
 public class DetailActivity extends AppCompatActivity {
 
@@ -28,40 +29,19 @@ public class DetailActivity extends AppCompatActivity {
     setContentView(R.layout.activity_detail);
     typeManager = new TypeManager(this);
 
-    long id = getIntent().getLongExtra("id", 0);
-    String title = getIntent().getStringExtra("title");
-    String typeId = getIntent().getStringExtra("typeId");
-    String dateStr = getIntent().getStringExtra("date");
-    String note = getIntent().getStringExtra("note");
-    ArrayList<String> photoPaths = getIntent().getStringArrayListExtra("photoPaths");
-    boolean noReminder = getIntent().getBooleanExtra("noReminder", false);
-
-    if (title == null || dateStr == null) {
+    // 1. Получаем карточку через хелпер
+    currentCard = CardIntentHelper.getCard(getIntent());
+    if (currentCard == null) {
       finish();
       return;
-    }
-
-    ArrayList<Integer> remindDays = getIntent().getIntegerArrayListExtra("remindDays");
-    currentCard = new Card(id, title, typeId, LocalDate.parse(dateStr), note, photoPaths);
-    if (remindDays != null)
-      currentCard.remindDays = remindDays;
-    currentCard.noReminder = noReminder;
-
-    // ПОЛУЧАЕМ DISMISSEDEVENTS
-    ArrayList<String> dismissedStrings = getIntent().getStringArrayListExtra("dismissedEvents");
-    if (dismissedStrings != null) {
-      for (String s : dismissedStrings) {
-        currentCard.dismissedEvents.add(LocalDate.parse(s));
-      }
     }
 
     tvDetailDate = findViewById(R.id.tvDetailDate);
     llDetailPhotos = findViewById(R.id.llDetailPhotos);
     ImageButton btnEdit = findViewById(R.id.btnEdit);
     ImageButton btnDelete = findViewById(R.id.btnDelete);
-    
-    updateUI();
 
+    updateUI();
 
     btnDelete.setOnClickListener(v -> {
       new AlertDialog.Builder(this).setTitle("Удалить карточку?")
@@ -72,23 +52,7 @@ public class DetailActivity extends AppCompatActivity {
     btnEdit.setOnClickListener(v -> {
       Intent intent = new Intent(this, AddCardActivity.class);
       intent.putExtra("isEdit", true);
-      intent.putExtra("id", currentCard.id);
-      intent.putExtra("title", currentCard.title);
-      intent.putExtra("typeId", currentCard.typeId);
-      intent.putExtra("date", currentCard.expiryDate.toString());
-      intent.putExtra("note", currentCard.note);
-      intent.putStringArrayListExtra("photoPaths", new ArrayList<>(currentCard.photoPaths));
-      intent.putIntegerArrayListExtra("remindDays", new ArrayList<>(currentCard.remindDays));
-      intent.putExtra("noReminder", currentCard.noReminder);
-
-      // ПЕРЕДАЕМ DISMISSEDEVENTS (до startActivityForResult)
-      ArrayList<String> dismissedDates = new ArrayList<>();
-      if (currentCard.dismissedEvents != null) {
-        for (LocalDate d : currentCard.dismissedEvents)
-          dismissedDates.add(d.toString());
-      }
-      intent.putStringArrayListExtra("dismissedEvents", dismissedDates);
-
+      CardIntentHelper.putCard(intent, currentCard);
       startActivityForResult(intent, REQUEST_EDIT_CARD);
     });
   }
@@ -99,7 +63,6 @@ public class DetailActivity extends AppCompatActivity {
     TextView tvNote = findViewById(R.id.tvDetailNote);
 
     android.widget.FrameLayout llBanner = findViewById(R.id.llBanner);
-
     CardTypeConfig config = typeManager.getTypeById(currentCard.typeId);
 
     if (llBanner != null && config != null) {
@@ -135,7 +98,6 @@ public class DetailActivity extends AppCompatActivity {
         sb.append(line);
 
         if (isDismissed) {
-          // Применяем стиль только к тексту, без учета переноса строки
           sb.setSpan(new android.text.style.StrikethroughSpan(), start, sb.length(),
               android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
           sb.setSpan(
@@ -144,10 +106,9 @@ public class DetailActivity extends AppCompatActivity {
               start, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
 
-        sb.append("\n"); // Перенос строки добавляем ПОСЛЕ стиля
+        sb.append("\n");
       }
       tvReminders.setText(sb);
-      // tvReminders.setText(sb.toString().trim());
     }
 
     llDetailPhotos.removeAllViews();
@@ -181,30 +142,14 @@ public class DetailActivity extends AppCompatActivity {
   protected void onActivityResult(int requestCode, int resultCode, Intent data) {
     super.onActivityResult(requestCode, resultCode, data);
     if (requestCode == REQUEST_EDIT_CARD && resultCode == RESULT_OK && data != null) {
-      currentCard.title = data.getStringExtra("title");
-      currentCard.typeId = data.getStringExtra("typeId");
-      currentCard.expiryDate = LocalDate.parse(data.getStringExtra("date"));
-      currentCard.note = data.getStringExtra("note");
-      currentCard.noReminder = data.getBooleanExtra("noReminder", false);
+      // 2. Получаем обновленную карточку через хелпер
+      Card updatedCard = CardIntentHelper.getCard(data);
+      if (updatedCard != null) {
+        currentCard = updatedCard;
+      }
 
       String newTypeName = data.getStringExtra("typeName");
       String newTypeColor = data.getStringExtra("typeColor");
-
-      ArrayList<String> newPhotos = data.getStringArrayListExtra("photoPaths");
-      if (newPhotos != null)
-        currentCard.photoPaths = newPhotos;
-
-      ArrayList<Integer> newReminders = data.getIntegerArrayListExtra("remindDays");
-      if (newReminders != null)
-        currentCard.remindDays = newReminders;
-
-      // ПОЛУЧАЕМ DISMISSEDEVENTS ОБРАТНО
-      ArrayList<String> newDismissed = data.getStringArrayListExtra("dismissedEvents");
-      if (newDismissed != null) {
-        currentCard.dismissedEvents.clear();
-        for (String s : newDismissed)
-          currentCard.dismissedEvents.add(LocalDate.parse(s));
-      }
 
       updateUI();
       returnResultWithType(false, newTypeName, newTypeColor);
@@ -213,25 +158,9 @@ public class DetailActivity extends AppCompatActivity {
 
   private void returnResultWithType(boolean isDeleted, String typeName, String typeColor) {
     Intent resultIntent = new Intent();
-    resultIntent.putExtra("id", currentCard.id);
-    resultIntent.putExtra("title", currentCard.title);
-    resultIntent.putExtra("typeId", currentCard.typeId);
+    CardIntentHelper.putCard(resultIntent, currentCard);
     resultIntent.putExtra("typeName", typeName);
     resultIntent.putExtra("typeColor", typeColor);
-    resultIntent.putExtra("date", currentCard.expiryDate.toString());
-    resultIntent.putExtra("note", currentCard.note);
-    resultIntent.putStringArrayListExtra("photoPaths", new ArrayList<>(currentCard.photoPaths));
-    resultIntent.putIntegerArrayListExtra("remindDays", new ArrayList<>(currentCard.remindDays));
-    resultIntent.putExtra("noReminder", currentCard.noReminder);
-
-    // ВОЗВРАЩАЕМ DISMISSEDEVENTS В MAINACTIVITY
-    ArrayList<String> dismissedDates = new ArrayList<>();
-    if (currentCard.dismissedEvents != null) {
-      for (LocalDate d : currentCard.dismissedEvents)
-        dismissedDates.add(d.toString());
-    }
-    resultIntent.putStringArrayListExtra("dismissedEvents", dismissedDates);
-
     resultIntent.putExtra("isDeleted", isDeleted);
     setResult(RESULT_OK, resultIntent);
     finish();
