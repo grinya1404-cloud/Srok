@@ -22,11 +22,13 @@ public class ReminderScheduler {
     if (alarmManager == null)
       return;
 
-    // Если карточка в "Прошлом" или стоит "Не напоминать" — ничего не ставим
+    // Если карточка в "Прошлом" — будильники не нужны
     if (EventManager.isInPast(card)) {
       new LogManager(context).addLog("Будильники не ставятся (карточка в прошлом): " + card.title);
       return;
     }
+
+    // Если стоит галочка "Не напоминать" — ничего не ставим
     if (card.noReminder)
       return;
 
@@ -37,7 +39,7 @@ public class ReminderScheduler {
     int notifyHour = settings.getHour();
     int notifyMinute = settings.getMinute();
 
-    // 1. Отложка
+    // === 1. БУДИЛЬНИК НА ОТЛОЖКУ (postponedUntil) ===
     if (card.postponedUntil != null && card.postponedUntil.isAfter(LocalDate.now())) {
       Calendar cal = Calendar.getInstance();
       cal.set(card.postponedUntil.getYear(), card.postponedUntil.getMonthValue() - 1,
@@ -48,6 +50,8 @@ public class ReminderScheduler {
       intent.putExtra("title", card.title);
       intent.putExtra("cardId", card.id);
       intent.putExtra("daysBefore", 0);
+      intent.putExtra("type", "POSTPONED");
+      intent.putExtra("expiryDate", card.expiryDate.toString());
 
       int requestCode = (int) (card.id + 99999);
       PendingIntent pendingIntent = PendingIntent.getBroadcast(context, requestCode, intent,
@@ -59,7 +63,7 @@ public class ReminderScheduler {
       scheduleBackupWork(context, card.title, card.id, triggerMillis);
     }
 
-    // 2. Срок
+    // === 2. БУДИЛЬНИК НА САМ СРОК ИСТЕЧЕНИЯ (expiryDate) ===
     LocalDate expiryDate = card.expiryDate;
     if (!expiryDate.isBefore(LocalDate.now())) {
       Calendar cal = Calendar.getInstance();
@@ -71,6 +75,8 @@ public class ReminderScheduler {
       intent.putExtra("title", card.title);
       intent.putExtra("cardId", card.id);
       intent.putExtra("daysBefore", 0);
+      intent.putExtra("type", "EXPIRY");
+      intent.putExtra("expiryDate", card.expiryDate.toString());
 
       int requestCode = (int) (card.id + 88888);
       PendingIntent pendingIntent = PendingIntent.getBroadcast(context, requestCode, intent,
@@ -81,40 +87,64 @@ public class ReminderScheduler {
       scheduleBackupWork(context, card.title, card.id, triggerMillis);
     }
 
-    // 3. Напоминания
+    // === 3. БУДИЛЬНИКИ НА НАПОМИНАНИЯ (remindDays) ===
     List<Integer> reminders = card.remindDays;
     if (reminders == null || reminders.isEmpty())
       return;
 
     LocalDate today = LocalDate.now();
+
     for (int daysBefore : reminders) {
       LocalDate triggerDate = card.expiryDate.minusDays(daysBefore);
-      Calendar cal = Calendar.getInstance();
-      long triggerMillis;
 
+      // --- 3a. Напоминание в прошлом (ставим на завтра) ---
       if (triggerDate.isBefore(today)) {
         if (card.expiryDate.isBefore(today))
           continue;
+
+        Calendar cal = Calendar.getInstance();
         cal.add(Calendar.DAY_OF_YEAR, 1);
         cal.set(Calendar.HOUR_OF_DAY, notifyHour);
         cal.set(Calendar.MINUTE, notifyMinute);
         cal.set(Calendar.SECOND, 0);
-      } else {
-        cal.set(triggerDate.getYear(), triggerDate.getMonthValue() - 1, triggerDate.getDayOfMonth(),
-            notifyHour, notifyMinute, 0);
+        long triggerMillis = cal.getTimeInMillis();
+
+        Intent intent = new Intent(context, ReminderReceiver.class);
+        intent.putExtra("title", card.title);
+        intent.putExtra("cardId", card.id);
+        intent.putExtra("daysBefore", daysBefore);
+        intent.putExtra("type", "REMINDER");
+        intent.putExtra("expiryDate", card.expiryDate.toString());
+
+        int requestCode = (int) (card.id + daysBefore);
+        PendingIntent pendingIntent = PendingIntent.getBroadcast(context, requestCode, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        logManager.addLog(
+            "Установлен будильник на завтра (напом. за " + daysBefore + " дн.) для " + card.title);
+        setAlarm(context, alarmManager, triggerMillis, pendingIntent);
+        scheduleBackupWork(context, card.title, card.id, triggerMillis);
+        continue;
       }
-      triggerMillis = cal.getTimeInMillis();
+
+      // --- 3b. Нормальная ситуация: дата напоминания в будущем ---
+      Calendar cal = Calendar.getInstance();
+      cal.set(triggerDate.getYear(), triggerDate.getMonthValue() - 1, triggerDate.getDayOfMonth(),
+          notifyHour, notifyMinute, 0);
+      long triggerMillis = cal.getTimeInMillis();
 
       Intent intent = new Intent(context, ReminderReceiver.class);
       intent.putExtra("title", card.title);
       intent.putExtra("cardId", card.id);
       intent.putExtra("daysBefore", daysBefore);
+      intent.putExtra("type", "REMINDER");
+      intent.putExtra("expiryDate", card.expiryDate.toString());
 
       int requestCode = (int) (card.id + daysBefore);
       PendingIntent pendingIntent = PendingIntent.getBroadcast(context, requestCode, intent,
           PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-      logManager.addLog("Установлен будильник на " + triggerDate + " (за " + daysBefore
+      logManager.addLog("Установлен будильник на " + triggerDate + " (напом. за " + daysBefore
           + " дн.) для " + card.title);
       setAlarm(context, alarmManager, triggerMillis, pendingIntent);
       scheduleBackupWork(context, card.title, card.id, triggerMillis);
@@ -230,7 +260,7 @@ public class ReminderScheduler {
     int notifyMinute = settings.getMinute();
 
     Calendar cal = Calendar.getInstance();
-    cal.add(Calendar.DAY_OF_YEAR, 1); // На завтра
+    cal.add(Calendar.DAY_OF_YEAR, 1);
     cal.set(Calendar.HOUR_OF_DAY, notifyHour);
     cal.set(Calendar.MINUTE, notifyMinute);
     cal.set(Calendar.SECOND, 0);
@@ -241,8 +271,9 @@ public class ReminderScheduler {
       intent.putExtra("title", "⏰ ПРОСРОЧЕНО: " + card.title);
       intent.putExtra("cardId", card.id);
       intent.putExtra("daysBefore", 0);
+      intent.putExtra("type", "OVERDUE");
+      intent.putExtra("expiryDate", card.expiryDate.toString());
 
-      // Уникальный код, чтобы не перезаписать обычный будильник
       int requestCode = (int) (card.id + 77777);
       PendingIntent pendingIntent = PendingIntent.getBroadcast(context, requestCode, intent,
           PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

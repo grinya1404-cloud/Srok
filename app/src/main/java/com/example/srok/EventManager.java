@@ -57,50 +57,63 @@ public class EventManager {
 
     // Если есть отложка на будущее — карточка точно в будущем
     if (card.postponedUntil != null && card.postponedUntil.isAfter(today)) {
-        return false;
+      return false;
     }
 
     if (card.noReminder) {
-        return card.expiryDate.isBefore(today);
+      return card.expiryDate.isBefore(today);
     }
 
     List<CardEvent> events = getAllEvents(card);
-    if (events.isEmpty()) return true;
+    if (events.isEmpty())
+      return true;
 
     for (CardEvent e : events) {
-        if (!e.isDismissed) { // Если событие не отработано — карточка в будущем
-            return false;
-        }
+      if (!e.isDismissed) { // Если событие не отработано — карточка в будущем
+        return false;
+      }
     }
     return true;
-}
+  }
 
   // Возвращает "главное" событие для подписи (самое близкое/просроченное)
-  // Возвращает "главное" событие для подписи
   public static CardEvent getMainEvent(Card card) {
     LocalDate today = LocalDate.now();
 
-    // Если есть отложка и она на будущее — это главное событие
+    // Если есть отложка
     if (card.postponedUntil != null && card.postponedUntil.isAfter(today)) {
-      CardEvent postponedEvent = new CardEvent(card.postponedUntil, "POSTPONED", 0);
-      return postponedEvent;
+      return new CardEvent(card.postponedUntil, "POSTPONED", 0);
     }
 
-    CardEvent mainEvent = null;
-    long minDays = Long.MAX_VALUE;
+    CardEvent overdueEvent = null; // Самое просроченное
+    CardEvent futureEvent = null; // Самое близкое будущее
 
     for (CardEvent e : getAllEvents(card)) {
       if (e.isDismissed)
         continue; // Пропускаем отработанные
 
-      long daysDiff = ChronoUnit.DAYS.between(today, e.date);
-
-      if (Math.abs(daysDiff) < Math.abs(minDays)) {
-        minDays = daysDiff;
-        mainEvent = e;
+      if (e.date.isBefore(today)) {
+        // Событие в прошлом (просрочено) — ищем самое раннее
+        if (overdueEvent == null || e.date.isBefore(overdueEvent.date)) {
+          overdueEvent = e;
+        }
+      } else if (e.date.isAfter(today)) {
+        // Событие в будущем — ищем самое близкое
+        if (futureEvent == null || e.date.isBefore(futureEvent.date)) {
+          futureEvent = e;
+        }
+      } else {
+        // Событие сегодня — имеет приоритет над будущими, но не над просроченными
+        if (overdueEvent == null) {
+          futureEvent = e; // Сегодняшнее считаем как "будущее" для приоритета
+        }
       }
     }
-    return mainEvent;
+
+    // Приоритет: просроченное > сегодня/будущее
+    if (overdueEvent != null)
+      return overdueEvent;
+    return futureEvent; // Может быть null, если все отработаны
   }
 
   // Возвращает текст для подписи на карточке
@@ -145,7 +158,6 @@ public class EventManager {
     }
   }
 
-
   // Отработать событие (пользователь нажал "ОК")
   public static void dismissEvent(Card card, LocalDate eventDate) {
     if (card.dismissedEvents == null) {
@@ -164,32 +176,33 @@ public class EventManager {
   public static void postponeEvent(Card card) {
     card.postponedUntil = LocalDate.now().plusDays(1);
   }
-  
+
   // Проверяет, есть ли у карточки событие, которое уже наступило, но не отработано
-public static boolean hasFiredButNotDismissed(Card card) {
+  public static boolean hasFiredButNotDismissed(Card card) {
     LocalDate today = LocalDate.now();
-    
+
     // Если карточка в "Прошлом" — она уже не требует внимания
-    if (isInPast(card)) return false;
-    
+    if (isInPast(card))
+      return false;
+
     // Проходим по всем событиям
     for (CardEvent e : getAllEvents(card)) {
-        // Событие наступило (сегодня или раньше) И не отработано И не отложено
-        if (!e.date.isAfter(today) && !e.isDismissed && !e.isPostponed) {
-            return true;
-        }
+      // Событие наступило (сегодня или раньше) И не отработано И не отложено
+      if (!e.date.isAfter(today) && !e.isDismissed && !e.isPostponed) {
+        return true;
+      }
     }
     return false;
-}
+  }
 
-// Возвращает список карточек, у которых есть просроченные (сработавшие) события
-public static List<Card> getOverdueCards(List<Card> allCards) {
+  // Возвращает список карточек, у которых есть просроченные (сработавшие) события
+  public static List<Card> getOverdueCards(List<Card> allCards) {
     List<Card> overdue = new ArrayList<>();
     for (Card c : allCards) {
-        if (hasFiredButNotDismissed(c)) {
-            overdue.add(c);
-        }
+      if (hasFiredButNotDismissed(c)) {
+        overdue.add(c);
+      }
     }
     return overdue;
-}
+  }
 }

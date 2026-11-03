@@ -43,6 +43,7 @@ public class MainActivity extends AppCompatActivity {
   private SettingsManager settingsManager;
   private int redDays = 7;
   private int yellowDays = 90;
+  private CardRepository cardRepository;
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
@@ -60,6 +61,7 @@ public class MainActivity extends AppCompatActivity {
 
     typeManager = new TypeManager(this);
     storage = new CardStorage(this);
+    cardRepository = new CardRepository(this);
 
     b.toolbar.setNavigationOnClickListener(v -> b.drawerLayout.openDrawer(GravityCompat.START));
 
@@ -291,6 +293,8 @@ public class MainActivity extends AppCompatActivity {
     } else {
       b.tvSummary.setText(attention + " требуют внимания");
     }
+    // лог для проверки
+    // android.util.Log.d("COLOR_TEST", "redDays=" + redDays + ", yellowDays=" + yellowDays);
   }
 
   private void checkEmptyType() {
@@ -354,7 +358,7 @@ public class MainActivity extends AppCompatActivity {
       String typeName = data.getStringExtra("typeName");
       String typeColor = data.getStringExtra("typeColor");
 
-      // Проверяем, существует ли тип
+      // Проверяем тип
       boolean typeExists = false;
       for (CardTypeConfig t : typeManager.getTypes()) {
         if (t.id.equals(newCard.typeId)) {
@@ -366,13 +370,10 @@ public class MainActivity extends AppCompatActivity {
         typeManager.saveSpecificType(newCard.typeId, typeName, typeColor);
       }
 
-      // Присваиваем ID (для новой карточки)
       newCard.id = System.currentTimeMillis();
-
       allCards.add(newCard);
-      storage.saveCards(allCards);
+      cardRepository.saveAll(allCards);
 
-      // Ставим будильники, если не отключено
       if (!newCard.noReminder) {
         ReminderScheduler.scheduleAll(this, newCard);
       }
@@ -386,27 +387,22 @@ public class MainActivity extends AppCompatActivity {
       boolean isDeleted = data.getBooleanExtra("isDeleted", false);
       Card updatedCard = CardIntentHelper.getCard(data);
 
+      if (updatedCard == null)
+        return;
+
       if (isDeleted) {
-        if (updatedCard != null) {
-          for (int i = 0; i < allCards.size(); i++) {
-            if (allCards.get(i).id == updatedCard.id) {
-              ReminderScheduler.cancelAll(this, allCards.get(i));
-              // Удаляем фото
-              List<String> photosToDelete = allCards.get(i).photoPaths;
-              if (photosToDelete != null) {
-                for (String path : photosToDelete) {
-                  File f = new File(path);
-                  if (f.exists())
-                    f.delete();
-                }
-              }
-              allCards.remove(i);
-              break;
-            }
+        // Удаление
+        for (int i = 0; i < allCards.size(); i++) {
+          if (allCards.get(i).id == updatedCard.id) {
+            Card cardToDelete = allCards.get(i);
+            cardRepository.deleteCard(cardToDelete);
+            allCards.remove(i);
+            break;
           }
-          storage.saveCards(allCards);
         }
-      } else if (updatedCard != null) {
+        cardRepository.saveAll(allCards);
+      } else {
+        // Редактирование
         String newTypeName = data.getStringExtra("typeName");
         String newTypeColor = data.getStringExtra("typeColor");
 
@@ -425,15 +421,13 @@ public class MainActivity extends AppCompatActivity {
 
         for (int i = 0; i < allCards.size(); i++) {
           if (allCards.get(i).id == updatedCard.id) {
-            ReminderScheduler.cancelAll(this, allCards.get(i));
+            Card oldCard = allCards.get(i);
+            cardRepository.updateCard(oldCard, updatedCard);
             allCards.set(i, updatedCard);
-            if (!updatedCard.noReminder) {
-              ReminderScheduler.scheduleAll(this, updatedCard);
-            }
             break;
           }
         }
-        storage.saveCards(allCards);
+        cardRepository.saveAll(allCards);
       }
       applyFilter();
     }

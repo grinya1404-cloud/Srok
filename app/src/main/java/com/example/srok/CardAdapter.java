@@ -102,8 +102,8 @@ public class CardAdapter extends RecyclerView.Adapter<CardAdapter.VH> {
       case YELLOW:
         stripeColor = Color.parseColor("#F9A825");
         break;
-      default:
-        stripeColor = typeColor;
+      default: 
+        stripeColor = Color.parseColor("#43A047"); // Фиксированный зелёный
     }
 
     int bgColor = blendWithWhite(typeColor, 0.92f);
