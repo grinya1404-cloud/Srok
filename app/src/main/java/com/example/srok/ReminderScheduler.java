@@ -66,25 +66,31 @@ public class ReminderScheduler {
     // === 2. БУДИЛЬНИК НА САМ СРОК ИСТЕЧЕНИЯ (expiryDate) ===
     LocalDate expiryDate = card.expiryDate;
     if (!expiryDate.isBefore(LocalDate.now())) {
-      Calendar cal = Calendar.getInstance();
-      cal.set(expiryDate.getYear(), expiryDate.getMonthValue() - 1, expiryDate.getDayOfMonth(),
-          notifyHour, notifyMinute, 0);
-      long triggerMillis = cal.getTimeInMillis();
+      // Проверяем, не отработан ли уже срок
+      if (card.dismissedEvents != null && card.dismissedEvents.contains(expiryDate)) {
+        logManager.addLog("Срок уже отработан, будильник не ставим: " + card.title);
+      } else {
+        Calendar cal = Calendar.getInstance();
+        cal.set(expiryDate.getYear(), expiryDate.getMonthValue() - 1, expiryDate.getDayOfMonth(),
+            notifyHour, notifyMinute, 0);
+        long triggerMillis = cal.getTimeInMillis();
 
-      Intent intent = new Intent(context, ReminderReceiver.class);
-      intent.putExtra("title", card.title);
-      intent.putExtra("cardId", card.id);
-      intent.putExtra("daysBefore", 0);
-      intent.putExtra("type", "EXPIRY");
-      intent.putExtra("expiryDate", card.expiryDate.toString());
+        Intent intent = new Intent(context, ReminderReceiver.class);
+        intent.putExtra("title", card.title);
+        intent.putExtra("cardId", card.id);
+        intent.putExtra("daysBefore", 0);
+        intent.putExtra("type", "EXPIRY");
+        intent.putExtra("expiryDate", card.expiryDate.toString());
 
-      int requestCode = (int) (card.id + 88888);
-      PendingIntent pendingIntent = PendingIntent.getBroadcast(context, requestCode, intent,
-          PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        int requestCode = (int) (card.id + 88888);
+        PendingIntent pendingIntent = PendingIntent.getBroadcast(context, requestCode, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-      logManager.addLog("Установлен будильник на " + expiryDate + " (сам срок) для " + card.title);
-      setAlarm(context, alarmManager, triggerMillis, pendingIntent);
-      scheduleBackupWork(context, card.title, card.id, triggerMillis);
+        logManager
+            .addLog("Установлен будильник на " + expiryDate + " (сам срок) для " + card.title);
+        setAlarm(context, alarmManager, triggerMillis, pendingIntent);
+        scheduleBackupWork(context, card.title, card.id, triggerMillis);
+      }
     }
 
     // === 3. БУДИЛЬНИКИ НА НАПОМИНАНИЯ (remindDays) ===
@@ -96,6 +102,15 @@ public class ReminderScheduler {
 
     for (int daysBefore : reminders) {
       LocalDate triggerDate = card.expiryDate.minusDays(daysBefore);
+
+      // ПРОПУСКАЕМ ОТРАБОТАННЫЕ НАПОМИНАНИЯ
+      if (card.dismissedEvents != null && card.dismissedEvents.contains(triggerDate)) {
+        logManager.addLog(
+            "Напоминание за " + daysBefore + " дн. уже отработано, пропускаем: " + card.title);
+        continue;
+      }
+
+      // ... остальная логика (в прошлом / в будущем) ...
 
       // --- 3a. Напоминание в прошлом (ставим на завтра) ---
       if (triggerDate.isBefore(today)) {
