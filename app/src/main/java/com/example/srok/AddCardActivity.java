@@ -54,6 +54,7 @@ public class AddCardActivity extends AppCompatActivity {
   private LinearLayout llRemindersContainer;
   private List<Integer> tempRemindDays = new ArrayList<>();
   private List<Integer> hiddenRemindDays = new ArrayList<>();
+  private boolean isSaved = false;
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
@@ -203,6 +204,7 @@ public class AddCardActivity extends AppCompatActivity {
       CardIntentHelper.putCard(resultIntent, card);
 
       setResult(RESULT_OK, resultIntent);
+      isSaved = true; // настройки сохранены
       finish();
     });
   }
@@ -381,5 +383,25 @@ public class AddCardActivity extends AppCompatActivity {
       row.addView(btnRemove);
       llRemindersContainer.addView(row);
     }
+  }
+
+  @Override
+  public void onBackPressed() {
+    if (isSaved) {
+      // Уже сохранили — просто закрываем
+      super.onBackPressed();
+      return;
+    }
+
+    // Спрашиваем, сохранить ли изменения
+    new AlertDialog.Builder(this).setTitle("Сохранить изменения?")
+        .setMessage("Вы изменили карточку. Сохранить перед выходом?")
+        .setPositiveButton("Сохранить", (dialog, which) -> {
+          // Программно нажимаем "Сохранить"
+          btnSave.performClick();
+        }).setNegativeButton("Не сохранять", (dialog, which) -> {
+          setResult(RESULT_CANCELED);
+          finish();
+        }).setNeutralButton("Отмена", null).show();
   }
 }
