@@ -1,4 +1,4 @@
-package com.example.srok;
+package com.grinya.srok;
 
 public class CardTypeConfig {
     public String id;

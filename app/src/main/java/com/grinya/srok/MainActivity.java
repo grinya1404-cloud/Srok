@@ -1,4 +1,4 @@
-package com.example.srok;
+package com.grinya.srok;
 
 import android.content.Intent;
 import android.os.Build;
@@ -14,7 +14,7 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.example.srok.databinding.ActivityMainBinding;
+import com.grinya.srok.databinding.ActivityMainBinding;
 
 import java.io.File;
 import java.time.LocalDate;

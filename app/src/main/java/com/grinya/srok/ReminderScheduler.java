@@ -1,4 +1,4 @@
-package com.example.srok;
+package com.grinya.srok;
 
 import android.app.AlarmManager;
 import android.app.PendingIntent;

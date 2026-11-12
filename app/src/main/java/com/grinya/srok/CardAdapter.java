@@ -1,11 +1,11 @@
-package com.example.srok;
+package com.grinya.srok;
 
 import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
-import com.example.srok.databinding.ItemCardBinding;
+import com.grinya.srok.databinding.ItemCardBinding;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
